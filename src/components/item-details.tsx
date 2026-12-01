@@ -7,13 +7,11 @@ import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Category, Grouping } from "@/lib/types";
 import { useT } from "@/i18n/language";
+import { categoryName } from "@/lib/categories";
 
 export type ItemDetailsValue = { categoryId: string | null; groupingIds: string[]; color: string; notes: string };
 
 export const EMPTY_DETAILS: ItemDetailsValue = { categoryId: null, groupingIds: [], color: "", notes: "" };
-
-// Suggerimenti ancora in italiano: si traducono con il riconoscimento dei colori (lingue, fase 4)
-const COLOR_SUGGESTIONS = ["Nero", "Bianco", "Grigio", "Blu", "Blu scuro", "Beige", "Panna", "Marrone", "Verde", "Rosso"];
 
 /** Categorie e gruppi dell'utente; `addGrouping` aggiunge all'elenco un gruppo appena creato. */
 export type WardrobeLists = {
@@ -100,7 +98,7 @@ export function ItemDetails({
                 onChange({ ...value, categoryId: bulk && value.categoryId === category.id ? null : category.id })
               }
             >
-              {category.name}
+              {categoryName(category, t)}
             </Chip>
           ))}
         </Chips>
@@ -141,7 +139,7 @@ export function ItemDetails({
               className="h-13 w-full rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground"
             />
             <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
-              {COLOR_SUGGESTIONS.map((color) => (
+              {d.coloriSuggeriti.map((color) => (
                 <Chip
                   key={color}
                   selected={value.color.toLowerCase() === color.toLowerCase()}

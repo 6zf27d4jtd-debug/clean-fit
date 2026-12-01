@@ -1,19 +1,27 @@
+import type { Messages } from "@/i18n/it";
+
 export type CategoryRole = "sopra" | "sotto" | "scarpe" | "capospalla" | "accessorio" | "escluso";
 
 /** Ruoli nell'ordine in cui si scelgono; i nomi mostrati sono nel dizionario (t.ruoli). */
 export const CATEGORY_ROLES: CategoryRole[] = ["sopra", "sotto", "scarpe", "capospalla", "accessorio", "escluso"];
 
-export type DefaultCategory = { name: string; role: CategoryRole };
+/**
+ * Categorie predefinite, create per ogni nuovo account dal database (handle_new_user, migrazione 0013).
+ * Finché l'utente non la rinomina, una categoria predefinita si mostra nella lingua dell'app (t.categoriePredefinite);
+ * rinominarla toglie il preset (trigger categories_preset_guard).
+ */
+export type CategoryPreset =
+  | "giubbotti"
+  | "felpe"
+  | "tshirt"
+  | "longsleeve"
+  | "camicie"
+  | "pantaloni_lunghi"
+  | "pantaloncini"
+  | "scarpe"
+  | "accessori";
 
-/** Categorie create per ogni nuovo account; l'utente può modificarle e aggiungerne. */
-export const DEFAULT_CATEGORIES: DefaultCategory[] = [
-  { name: "Giubbotti", role: "capospalla" },
-  { name: "Felpe", role: "sopra" },
-  { name: "T-shirt", role: "sopra" },
-  { name: "Longsleeve", role: "sopra" },
-  { name: "Camicie", role: "sopra" },
-  { name: "Pantaloni lunghi", role: "sotto" },
-  { name: "Pantaloncini", role: "sotto" },
-  { name: "Scarpe", role: "scarpe" },
-  { name: "Accessori", role: "accessorio" },
-];
+/** Nome da mostrare: quello tradotto per le predefinite non rinominate, altrimenti quello scritto dall'utente. */
+export function categoryName(category: { name: string; preset?: CategoryPreset | null }, t: Messages) {
+  return category.preset ? t.categoriePredefinite[category.preset] : category.name;
+}

@@ -16,11 +16,11 @@ export type Query = { table: string; select: string };
 
 export const QUERIES = {
   /** Categoria: pagina della categoria, scelta della categoria in Aggiungi e Modifica. */
-  category: { table: "categories", select: "id, name, role, position" },
+  category: { table: "categories", select: "id, name, preset, role, position" },
   /** Gestione categorie: con copertina e numero di capi. */
   categoryWithCount: {
     table: "categories",
-    select: `id, name, role, position, underlayer, cover_item_id, cover_photo_path, items!${ITEM_CATEGORY_FK}(count)`,
+    select: `id, name, preset, role, position, underlayer, cover_item_id, cover_photo_path, items!${ITEM_CATEGORY_FK}(count)`,
   },
   /** Capo in una griglia (Home, categoria): foto, cuore e cesto. */
   itemCard: { table: "items", select: "id, front_path, favorite, in_laundry_since" },
@@ -34,7 +34,7 @@ export const QUERIES = {
     table: "items",
     select:
       "id, category_id, front_path, back_path, color, notes, favorite, created_at, in_laundry_since, " +
-      `category:categories!${ITEM_CATEGORY_FK}(id, name, role, position), item_groupings(grouping_id)`,
+      `category:categories!${ITEM_CATEGORY_FK}(id, name, preset, role, position), item_groupings(grouping_id)`,
   },
   /** Capi candidati per gli outfit. */
   outfitCandidate: {

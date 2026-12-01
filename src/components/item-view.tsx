@@ -17,6 +17,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import type { Category, Grouping, Item } from "@/lib/types";
 import { useLanguage, useT } from "@/i18n/language";
 import { INTL_LOCALES } from "@/i18n/locales";
+import { categoryName } from "@/lib/categories";
 
 /** worn: quante volte il capo è stato indossato (outfit nello Storico) e l'ultimo giorno. */
 type Loaded = {
@@ -175,7 +176,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="pb-6">
-      <BackLink href={`/categoria/${item.category_id}`} label={data.category?.name ?? t.nav.armadio} />
+      <BackLink href={`/categoria/${item.category_id}`} label={data.category ? categoryName(data.category, t) : t.nav.armadio} />
 
       <div className="relative mt-2">
         <PhotoCarousel photos={photos} />
@@ -211,7 +212,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <>
           <dl className="mt-6 divide-y divide-line rounded-3xl bg-surface px-5 ring-1 ring-line">
-            <Row label={c.categoria}>{data.category?.name ?? t.comune.nessuno}</Row>
+            <Row label={c.categoria}>{data.category ? categoryName(data.category, t) : t.comune.nessuno}</Row>
             <Row label={t.nav.gruppi}>{groupNames.length ? groupNames.join(", ") : t.comune.nessuno}</Row>
             <Row label={c.colore}>{item.color ?? t.comune.nessuno}</Row>
             {item.notes && <Row label={c.note}>{item.notes}</Row>}

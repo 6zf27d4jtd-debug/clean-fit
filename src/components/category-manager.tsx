@@ -6,7 +6,7 @@ import { BottomSheet, SheetButton } from "@/components/bottom-sheet";
 import { CoverEditor, coverLabel, CoverRow } from "@/components/cover-editor";
 import { ChevronRightIcon, PlusIcon } from "@/components/icons";
 import { BackLink, PageHeader } from "@/components/page-header";
-import { CATEGORY_ROLES, type CategoryRole } from "@/lib/categories";
+import { CATEGORY_ROLES, categoryName, type CategoryRole } from "@/lib/categories";
 import { deleteCoverPhoto, type Cover } from "@/lib/covers";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
@@ -60,7 +60,7 @@ export function CategoryManager() {
                     className="flex min-h-15 w-full items-center gap-3 px-5 py-3 text-left"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-medium">{category.name}</span>
+                      <span className="block truncate text-[16px] font-medium">{categoryName(category, t)}</span>
                       <span className="block text-[13px] text-muted">
                         {t.ruoli[category.role]}
                         {category.underlayer && t.categorie.strato} · {t.comune.capi(category.items[0]?.count ?? 0)}
@@ -120,7 +120,9 @@ function CategorySheet({
 }) {
   const t = useT();
   const k = t.categorie;
-  const [name, setName] = useState(category?.name ?? "");
+  // Nome mostrato (tradotto per le predefinite): se resta uguale, il nome salvato e il preset non cambiano
+  const shownName = category ? categoryName(category, t) : "";
+  const [name, setName] = useState(shownName);
   const [role, setRole] = useState<CategoryRole>(category?.role ?? "sopra");
   const [underlayer, setUnderlayer] = useState(category?.underlayer ?? false);
   const [step, setStep] = useState<"modifica" | "sposta" | "copertina">("modifica");
@@ -136,7 +138,7 @@ function CategorySheet({
   // Solo una categoria "sopra" può essere uno strato (vincolo anche nel database)
   const isUnderlayer = role === "sopra" && underlayer;
   const changed =
-    !category || name.trim() !== category.name || role !== category.role || isUnderlayer !== category.underlayer;
+    !category || name.trim() !== shownName || role !== category.role || isUnderlayer !== category.underlayer;
 
   async function run(action: () => Promise<{ error: { code?: string } | null }>, failure: string) {
     setPending(true);
@@ -159,14 +161,17 @@ function CategorySheet({
       );
     }
     return run(
-      async () => supabase.from("categories").update({ name: trimmed, role, underlayer: isUnderlayer }).eq("id", category.id),
+      async () => supabase
+          .from("categories")
+          .update({ name: trimmed === shownName ? category.name : trimmed, role, underlayer: isUnderlayer })
+          .eq("id", category.id),
       k.nonSalvata,
     );
   }
 
   function remove(moveTo?: string) {
     if (!category) return;
-    if (!moveTo && !window.confirm(k.eliminaConferma(category.name))) return;
+    if (!moveTo && !window.confirm(k.eliminaConferma(shownName))) return;
     return run(async () => {
       const result = await getSupabase().rpc("delete_category", { category: category.id, move_to: moveTo ?? null });
       // La foto di copertina caricata non serve più
@@ -176,7 +181,7 @@ function CategorySheet({
   }
 
   return (
-    <BottomSheet label={category ? t.comune.modificaNome(category.name) : k.nuova} onClose={onClose}>
+    <BottomSheet label={category ? t.comune.modificaNome(shownName) : k.nuova} onClose={onClose}>
       {step === "copertina" && category ? (
         <CoverEditor
           table="categories"
@@ -277,7 +282,7 @@ function CategorySheet({
         <div className="space-y-4">
           <h2 className="text-[20px] font-semibold">{k.doveSpostare}</h2>
           <p className="text-[15px] leading-relaxed text-muted">
-            {k.spostaTesto(category?.name ?? "", t.comune.capi(count))}
+            {k.spostaTesto(shownName, t.comune.capi(count))}
           </p>
           <ul className="divide-y divide-line rounded-3xl bg-surface ring-1 ring-line">
             {others.map((other) => (
@@ -288,7 +293,7 @@ function CategorySheet({
                   onClick={() => remove(other.id)}
                   className="flex min-h-13 w-full items-center justify-between gap-3 px-5 py-3 text-left text-[16px] disabled:opacity-40"
                 >
-                  <span className="truncate">{other.name}</span>
+                  <span className="truncate">{categoryName(other, t)}</span>
                   <span className="shrink-0 text-[13px] text-muted">{t.ruoli[other.role]}</span>
                 </button>
               </li>

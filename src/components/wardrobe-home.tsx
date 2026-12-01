@@ -12,6 +12,7 @@ import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Category, Item } from "@/lib/types";
 import { useT } from "@/i18n/language";
+import { categoryName } from "@/lib/categories";
 
 /** Riga di category_summaries(): numero di capi e copertina calcolati dal database. */
 type CategorySummary = Category & { item_count: number; cover_path: string | null };
@@ -163,7 +164,7 @@ export function WardrobeHome() {
                         )}
                       </div>
                       <div className="px-1 pt-2.5">
-                        <p className="text-[15px] leading-tight font-semibold">{category.name}</p>
+                        <p className="text-[15px] leading-tight font-semibold">{categoryName(category, t)}</p>
                         <p className="mt-0.5 text-[13px] text-muted">{t.comune.capi(category.item_count)}</p>
                       </div>
                     </Link>

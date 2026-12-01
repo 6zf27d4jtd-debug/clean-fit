@@ -9,7 +9,7 @@ import { LockIcon } from "@/components/icons";
 import { LaundryPrompt, type WornPiece } from "@/components/laundry-prompt";
 import { SaveOutfitSheet } from "@/components/save-outfit-sheet";
 import type { CategoryRole } from "@/lib/categories";
-import { accentLabels, colorInfo, matchesColors } from "@/lib/colors";
+import { accentNames, colorInfo, matchesColors } from "@/lib/colors";
 import {
   activeSlots,
   candidatesFor,
@@ -181,7 +181,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
       const item = slot !== except && outfit[slot] ? byId.get(outfit[slot]) : undefined;
       return item ? [item.color] : [];
     });
-  const accents = accentLabels(colorsBesides());
+  const accents = accentNames(colorsBesides()).map((name) => t.colori[name]);
   const clashes = (item: OutfitCandidate, slot: Slot) =>
     options.matchColors && !matchesColors(item.color, colorsBesides(slot));
   const pickerItems =
@@ -261,7 +261,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
           next[slot] = item?.id;
           if (item) chosen.push(item.color);
         }
-        if (matched && accentLabels(chosen).length <= 1) break;
+        if (matched && accentNames(chosen).length <= 1) break;
       }
       return next;
     });

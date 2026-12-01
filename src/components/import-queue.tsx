@@ -18,6 +18,7 @@ import { isItemLimitError, MAX_ITEMS, saveItem } from "@/lib/items";
 import { FULL_CROP, type CropRect } from "@/lib/photo";
 import { finishCutout, makeThumbnail, processPhoto, progressLabel, type PhotoProgress } from "@/lib/photo-pipeline";
 import { useT } from "@/i18n/language";
+import { categoryName } from "@/lib/categories";
 
 /** Foto per import: oltre, la memoria del telefono non basta a tenere in coda gli scontornati. */
 export const MAX_IMPORT_PHOTOS = 30;
@@ -374,7 +375,7 @@ export function ImportQueue() {
       : withoutCategory
         ? q.mancaCategoria(t.comune.capi(withoutCategory))
         : null;
-  const categoryNames = new Map(lists.categories?.map((category) => [category.id, category.name]));
+  const categoryNames = new Map(lists.categories?.map((category) => [category.id, categoryName(category, t)]));
   const groupingNames = new Map(lists.groupings?.map((grouping) => [grouping.id, grouping.name]));
   const sheetCard = sheet?.kind === "capo" ? cards.find((card) => card.id === sheet.cardId) : undefined;
 

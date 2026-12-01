@@ -11,6 +11,7 @@ import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Category, Item } from "@/lib/types";
 import { useT } from "@/i18n/language";
+import { categoryName } from "@/lib/categories";
 
 type ListItem = Pick<Item, "id" | "front_path" | "favorite" | "in_laundry_since">;
 
@@ -49,7 +50,7 @@ export function CategoryView({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <BackLink href="/" label={t.nav.armadio} />
-      <PageHeader title={category?.name ?? " "} subtitle={items ? t.comune.capi(items.length) : " "} />
+      <PageHeader title={category ? categoryName(category, t) : " "} subtitle={items ? t.comune.capi(items.length) : " "} />
 
       {error === "assente" && <p className="text-[15px] text-muted">{t.categoria.nonEsiste}</p>}
       {error === "rete" && <p className="text-[15px] text-muted">{t.categoria.erroreCapi}</p>}
@@ -69,7 +70,7 @@ export function CategoryView({ params }: { params: Promise<{ id: string }> }) {
             <li key={item.id}>
               <ItemCard
                 href={`/capo/${item.id}`}
-                label={category?.name ?? t.categoria.capo}
+                label={category ? categoryName(category, t) : t.categoria.capo}
                 photoUrl={urls[item.front_path]}
                 favorite={item.favorite}
                 onToggleFavorite={() => toggleFavorite(item)}

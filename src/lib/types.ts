@@ -1,8 +1,10 @@
-import type { CategoryRole } from "@/lib/categories";
+import type { CategoryPreset, CategoryRole } from "@/lib/categories";
 
 export type Category = {
   id: string;
   name: string;
+  /** Categoria predefinita non rinominata: il nome si mostra tradotto (categoryName). */
+  preset: CategoryPreset | null;
   role: CategoryRole;
   position: number;
 };
