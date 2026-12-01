@@ -118,17 +118,18 @@ export const es = {
       `«${nome}» contiene ${capi}. Elige la categoría a la que moverlas: después se eliminará «${nome}». Las prendas y sus fotos se quedan.`,
   },
   ruoli: {
-    sopra: "Arriba",
-    sotto: "Abajo",
+    sopra: "Parte de arriba",
+    sotto: "Parte de abajo",
     scarpe: "Calzado",
-    capospalla: "Abrigo",
+    capospalla: "Chaqueta",
     accessorio: "Accesorios",
     escluso: "Fuera de los outfits",
   },
   posti: {
-    capospalla: "Abrigo",
+    // Nei posti dell'outfit c'è poco spazio (scheda a metà larghezza con il lucchetto): forme brevi
+    capospalla: "Chaqueta",
     sopra: "Arriba",
-    strato: "Capa de debajo",
+    strato: "Capa interior",
     sotto: "Abajo",
     scarpe: "Calzado",
   },
@@ -359,7 +360,7 @@ export const es = {
       `En algunos huecos, todas las prendas adecuadas se han puesto ${giorni === 1 ? "en el último día" : `en los últimos ${giorni} días`}.`,
     includiAnche: "Incluir también esas",
     nessunoStrato:
-      "Ninguna prenda que se lleve debajo. En Armario → Editar, abre una categoría «Arriba» y activa «Se lleva debajo».",
+      "Ninguna prenda que se lleve debajo. En Armario → Editar, abre una categoría «Parte de arriba» y activa «Se lleva debajo».",
     nessunoNellArmadio: "Ninguna prenda adecuada en el armario.",
     chiariGruppi: "Más claras: prendas fuera de los grupos elegidos.",
     chiariColori: "Más claras: colores que no combinan con el resto del outfit.",

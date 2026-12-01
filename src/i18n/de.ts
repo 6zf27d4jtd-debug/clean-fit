@@ -128,7 +128,7 @@ export const de = {
   posti: {
     capospalla: "Jacke",
     sopra: "Oberteil",
-    strato: "Unterschicht",
+    strato: "Basisschicht",
     sotto: "Unterteil",
     scarpe: "Schuhe",
   },
@@ -474,7 +474,7 @@ export const de = {
     temaScuro: "Dunkel",
     tema: "Design",
     codiceSorgente: "Quellcode",
-    nonRiproporre: "Getragene Teile nicht vorschlagen für ",
+    nonRiproporre: "Getragene Teile pausieren: ",
     giorni: (n: number) => (n === 1 ? "1 Tag" : `${n} Tage`),
     menoGiorni: "Weniger Tage",
     piuGiorni: "Mehr Tage",
