@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { takeExpiredRecovery } from "@/components/auth-provider";
 import { useLanguage, useT } from "@/i18n/language";
 import { authErrorMessage, MIN_PASSWORD_LENGTH } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase/client";
@@ -30,6 +31,17 @@ export function AuthForm() {
   const [resendBlocked, setResendBlocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recoveryExpired, setRecoveryExpired] = useState(false);
+
+  // Recupero scaduto (reauthentication_needed in "Nuova password"): riparte da "Password dimenticata"
+  useEffect(() => {
+    const expired = takeExpiredRecovery();
+    if (expired === null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage si legge solo nel browser
+    setStep("recupero");
+    setEmail(expired);
+    setRecoveryExpired(true);
+  }, []);
 
   // Link d'invito (/accedi?invito=CODICE): apre "Registrati" con il codice già scritto
   useEffect(() => {
@@ -44,6 +56,7 @@ export function AuthForm() {
     setStep(next);
     setCode("");
     setError(null);
+    setRecoveryExpired(false);
     setNotice(message);
   }
 
@@ -259,9 +272,9 @@ export function AuthForm() {
         </label>
       )}
 
-      {error && (
+      {(error || recoveryExpired) && (
         <p role="alert" className="rounded-2xl bg-red-500/10 px-4 py-3 text-[15px] text-red-600 dark:text-red-400">
-          {error}
+          {error ?? a.errori.reauthentication_needed}
         </p>
       )}
       {notice && (

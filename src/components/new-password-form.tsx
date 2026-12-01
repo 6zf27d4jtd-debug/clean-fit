@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useFinishRecovery } from "@/components/auth-provider";
+import { markRecoveryExpired, useFinishRecovery, useUser } from "@/components/auth-provider";
 import { useT } from "@/i18n/language";
 import { authErrorMessage, MIN_PASSWORD_LENGTH } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase/client";
@@ -9,6 +9,7 @@ import { getSupabase } from "@/lib/supabase/client";
 /** Ultimo passo del recupero: la sessione è aperta dal codice dell'email, qui si sceglie la password nuova. */
 export function NewPasswordForm() {
   const finishRecovery = useFinishRecovery();
+  const user = useUser();
   const t = useT();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,6 +21,11 @@ export function NewPasswordForm() {
     setPending(true);
     setError(null);
     const { error } = await getSupabase().auth.updateUser({ password });
+    if (error?.code === "reauthentication_needed") {
+      // Troppo tempo dal codice: si esce e si riparte da "Password dimenticata" (AuthProvider porta ad Accedi)
+      markRecoveryExpired(user?.email ?? "");
+      return getSupabase().auth.signOut();
+    }
     setPending(false);
     if (error) return setError(authErrorMessage(error, t));
     // Password salvata: AuthProvider porta alla Home

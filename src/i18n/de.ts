@@ -250,6 +250,7 @@ export const de = {
       signup_disabled: "Registrierungen sind deaktiviert.",
       otp_expired: "Falscher oder abgelaufener Code. Prüfe die neueste E-Mail oder fordere einen neuen Code an.",
       same_password: "Das neue Passwort muss sich vom alten unterscheiden.",
+      reauthentication_needed: "Es ist zu viel Zeit vergangen: Fordere einen neuen Code an.",
       connessione: "Du bist offline: Versuche es erneut, wenn du verbunden bist.",
       generico: "Etwas ist schiefgelaufen. Versuche es erneut.",
     },

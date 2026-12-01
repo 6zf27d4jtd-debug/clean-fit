@@ -251,6 +251,7 @@ export const it = {
       signup_disabled: "Le registrazioni sono disattivate.",
       otp_expired: "Codice sbagliato o scaduto. Controlla l’ultima email ricevuta o chiedi un codice nuovo.",
       same_password: "La password nuova deve essere diversa da quella vecchia.",
+      reauthentication_needed: "È passato troppo tempo: richiedi un nuovo codice.",
       connessione: "Connessione assente: riprova quando sei online.",
       generico: "Qualcosa è andato storto. Riprova.",
     },

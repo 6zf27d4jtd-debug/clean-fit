@@ -1,0 +1,27 @@
+{{- /* Supabase → Authentication → Emails → Confirm signup. Lingua da user_metadata.locale (la scrive l'app).
+Senza lingua (account e app di prima) → italiano. "with" salta i metadati vuoti, printf evita l'errore di eq
+su un valore mancante: in nessun caso il modello si blocca. */ -}}
+{{- $l := "" -}}{{- with .Data }}{{ $l = printf "%v" .locale }}{{ end -}}
+<div style="font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; color: #111; max-width: 480px; margin: 0 auto; padding: 24px;">
+{{- if eq $l "en" }}
+  <h1 style="font-size: 22px; margin: 0 0 16px;">Your Clean Fit code</h1>
+  <p style="font-size: 16px; line-height: 1.5;">Enter this code in the app to activate your account:</p>
+  <p style="font-size: 32px; font-weight: 600; letter-spacing: 6px; margin: 24px 0;">{{ .Token }}</p>
+  <p style="font-size: 14px; line-height: 1.5; color: #666;">The code is valid for one hour. If you didn’t sign up for Clean Fit, you can ignore this email.</p>
+{{- else if eq $l "es" }}
+  <h1 style="font-size: 22px; margin: 0 0 16px;">Tu código de Clean Fit</h1>
+  <p style="font-size: 16px; line-height: 1.5;">Escribe este código en la app para activar tu cuenta:</p>
+  <p style="font-size: 32px; font-weight: 600; letter-spacing: 6px; margin: 24px 0;">{{ .Token }}</p>
+  <p style="font-size: 14px; line-height: 1.5; color: #666;">El código vale una hora. Si no te has registrado en Clean Fit, ignora este email.</p>
+{{- else if eq $l "de" }}
+  <h1 style="font-size: 22px; margin: 0 0 16px;">Dein Code für Clean Fit</h1>
+  <p style="font-size: 16px; line-height: 1.5;">Gib diesen Code in der App ein, um dein Konto zu aktivieren:</p>
+  <p style="font-size: 32px; font-weight: 600; letter-spacing: 6px; margin: 24px 0;">{{ .Token }}</p>
+  <p style="font-size: 14px; line-height: 1.5; color: #666;">Der Code ist eine Stunde gültig. Wenn du dich nicht bei Clean Fit registriert hast, ignoriere diese E-Mail.</p>
+{{- else }}
+  <h1 style="font-size: 22px; margin: 0 0 16px;">Il tuo codice per Clean Fit</h1>
+  <p style="font-size: 16px; line-height: 1.5;">Scrivi questo codice nell’app per attivare l’account:</p>
+  <p style="font-size: 32px; font-weight: 600; letter-spacing: 6px; margin: 24px 0;">{{ .Token }}</p>
+  <p style="font-size: 14px; line-height: 1.5; color: #666;">Il codice vale un’ora. Se non ti sei registrato tu a Clean Fit, ignora questa email.</p>
+{{- end }}
+</div>

@@ -248,6 +248,7 @@ export const en = {
       signup_disabled: "Sign-ups are turned off.",
       otp_expired: "Wrong or expired code. Check the latest email you received or ask for a new code.",
       same_password: "The new password must be different from the old one.",
+      reauthentication_needed: "Too much time has passed: request a new code.",
       connessione: "You’re offline: try again when you’re connected.",
       generico: "Something went wrong. Try again.",
     },

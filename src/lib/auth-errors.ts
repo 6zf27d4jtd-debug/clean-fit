@@ -17,6 +17,8 @@ const SIMPLE_CODES = [
   "signup_disabled",
   "otp_expired",
   "same_password",
+  // "Secure password change" di Supabase: sessione di recupero più vecchia di 24 ore (schermata lasciata aperta)
+  "reauthentication_needed",
 ] as const;
 
 /** Messaggio per un errore di Supabase Auth, nella lingua dell'app (`t` da useT). */

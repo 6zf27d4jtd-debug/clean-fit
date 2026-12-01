@@ -35,6 +35,29 @@ function rememberRecovery(active: boolean) {
   } catch {}
 }
 
+/**
+ * Recupero scaduto: la schermata "Nuova password" è rimasta aperta più di 24 ore e Supabase chiede di nuovo
+ * l'identità (reauthentication_needed). Si esce e "Accedi" riparte da "Password dimenticata" con l'email già scritta.
+ */
+const EXPIRED_RECOVERY_KEY = "cleanfit:recupero-scaduto";
+
+export function markRecoveryExpired(email: string) {
+  try {
+    sessionStorage.setItem(EXPIRED_RECOVERY_KEY, email);
+  } catch {}
+}
+
+/** Email del recupero scaduto, una volta sola (null se non c'è). */
+export function takeExpiredRecovery() {
+  try {
+    const email = sessionStorage.getItem(EXPIRED_RECOVERY_KEY);
+    sessionStorage.removeItem(EXPIRED_RECOVERY_KEY);
+    return email;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: "loading", user: null });
   const [recovering, setRecovering] = useState(false);
