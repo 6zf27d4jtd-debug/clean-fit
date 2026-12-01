@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useLanguage } from "@/i18n/language";
 import { authErrorMessage, MIN_PASSWORD_LENGTH } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase/client";
 
@@ -16,6 +17,7 @@ type Step = "accedi" | "registrati" | "verifica" | "recupero" | "recupero-codice
 const RESEND_WAIT_MS = 30_000;
 
 export function AuthForm() {
+  const { locale } = useLanguage();
   const [step, setStep] = useState<Step>("accedi");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -84,7 +86,8 @@ export function AuthForm() {
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
           password,
-          options: { data: { invite_code: inviteCode.trim() } },
+          // La lingua serve già all'email con il codice di verifica
+          options: { data: { invite_code: inviteCode.trim(), locale } },
         });
         if (error) {
           return setError(

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AccountSection, RecentDaysSetting } from "@/components/account-section";
 import { AdminSection } from "@/components/admin-section";
+import { LanguageSelector } from "@/components/language-selector";
 import { PageHeader } from "@/components/page-header";
 import { ThemeSelector } from "@/components/theme-selector";
 import packageJson from "../../../package.json";
@@ -20,6 +21,7 @@ export default function ProfiloPage() {
         <h2 className="text-[13px] font-medium tracking-wide text-muted uppercase">Aspetto</h2>
         <ThemeSelector />
       </section>
+      <LanguageSelector />
       <RecentDaysSetting />
       <AdminSection />
       <AccountSection />
