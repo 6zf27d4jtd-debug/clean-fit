@@ -14,9 +14,10 @@ import {
   type WardrobeLists,
 } from "@/components/item-details";
 import { BackLink, PageHeader } from "@/components/page-header";
-import { ITEM_LIMIT_MESSAGE, isItemLimitError, saveItem } from "@/lib/items";
+import { isItemLimitError, MAX_ITEMS, saveItem } from "@/lib/items";
 import { FULL_CROP, type CropRect } from "@/lib/photo";
-import { finishCutout, makeThumbnail, processPhoto } from "@/lib/photo-pipeline";
+import { finishCutout, makeThumbnail, processPhoto, progressLabel, type PhotoProgress } from "@/lib/photo-pipeline";
+import { useT } from "@/i18n/language";
 
 /** Foto per import: oltre, la memoria del telefono non basta a tenere in coda gli scontornati. */
 export const MAX_IMPORT_PHOTOS = 30;
@@ -27,7 +28,7 @@ type Mode = "coppie" | "fronte";
 type Base = { id: number; index: number; file: File; thumbUrl?: string; crop: CropRect };
 
 type Status =
-  | { status: "in coda" | "elaborazione"; progress?: string }
+  | { status: "in coda" | "elaborazione"; progress?: PhotoProgress }
   // cutout: scontornato trasparente (PNG), base per la gomma; final: foto ritoccata e compressa (JPEG), da salvare
   | { status: "pronta"; cutout: Blob; final: Blob; finalUrl: string; erased?: boolean }
   | { status: "errore" };
@@ -53,6 +54,8 @@ type Sheet = { kind: "capo"; cardId: number; title: string } | { kind: "insieme"
 
 export function ImportQueue() {
   const userId = useUser()?.id;
+  const t = useT();
+  const q = t.importa;
   const lists = useWardrobeLists();
   const [mode, setMode] = useState<Mode>("coppie");
   const [photos, setPhotos] = useState<ImportPhoto[]>([]);
@@ -186,9 +189,7 @@ export function ImportQueue() {
     if (next === mode) return;
     if (
       edited.current &&
-      !window.confirm(
-        "Cambiando modalità le foto vengono accoppiate di nuovo: le correzioni alle coppie e i dati dei capi andranno persi. Continuare?",
-      )
+      !window.confirm(q.cambiaModalita)
     )
       return;
     edited.current = false;
@@ -284,7 +285,7 @@ export function ImportQueue() {
     if (
       photo.status === "pronta" &&
       photo.erased &&
-      !window.confirm("Ritagliando di nuovo, lo scontorno viene rifatto e i ritocchi con la gomma andranno persi. Continuare?")
+      !window.confirm(t.aggiungi.ritagliaDiNuovo)
     )
       return;
     setEditing({ kind: "ritaglio", photoId: photo.id, originalUrl: objectUrl(photo.file), label });
@@ -367,11 +368,11 @@ export function ImportQueue() {
   const pendingPhotos = pending.flatMap((card) => [card.front, ...(card.back !== undefined ? [card.back] : [])]);
   const withoutCategory = pending.filter((card) => !card.details.categoryId).length;
   const missing = pendingPhotos.some((id) => byId.get(id)?.status === "errore")
-    ? "Riprova o togli le foto non riuscite."
+    ? q.mancaRiprova
     : pendingPhotos.some((id) => byId.get(id)?.status !== "pronta")
-      ? "Attendi la fine dello scontorno."
+      ? t.aggiungi.mancaScontorno
       : withoutCategory
-        ? `Scegli la categoria per ${withoutCategory === 1 ? "1 capo" : `${withoutCategory} capi`}.`
+        ? q.mancaCategoria(t.comune.capi(withoutCategory))
         : null;
   const categoryNames = new Map(lists.categories?.map((category) => [category.id, category.name]));
   const groupingNames = new Map(lists.groupings?.map((grouping) => [grouping.id, grouping.name]));
@@ -379,21 +380,21 @@ export function ImportQueue() {
 
   return (
     <>
-      <BackLink href="/aggiungi" label="Aggiungi" />
-      <PageHeader title="Importa" subtitle={`Fino a ${MAX_IMPORT_PHOTOS} foto dalla galleria`} />
+      <BackLink href="/aggiungi" label={t.nav.aggiungi} />
+      <PageHeader title={q.titolo} subtitle={q.sottotitolo(MAX_IMPORT_PHOTOS)} />
 
       <div className="space-y-6 pb-6">
         {!savedCount && (
           <>
             <div
               role="radiogroup"
-              aria-label="Come accoppiare le foto"
+              aria-label={q.comeAccoppiare}
               className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted p-1"
             >
               {(
                 [
-                  ["coppie", "Fronte e retro"],
-                  ["fronte", "Solo fronte"],
+                  ["coppie", q.fronteERetro],
+                  ["fronte", q.soloFronte],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -413,8 +414,8 @@ export function ImportQueue() {
             </div>
             <p className="-mt-3 px-1 text-[14px] leading-relaxed text-muted">
               {mode === "coppie"
-                ? "Seleziona le foto in quest’ordine: fronte del 1º capo, retro del 1º, fronte del 2º, retro del 2º…"
-                : "Ogni foto diventa un capo."}
+                ? q.ordineCoppie
+                : q.ordineFronte}
             </p>
           </>
         )}
@@ -422,13 +423,13 @@ export function ImportQueue() {
         {finished ? (
           <div role="status" className="rounded-3xl bg-foreground px-5 py-4 text-[15px] text-background">
             <p className="font-semibold">
-              Import finito: {savedCount === 1 ? "1 capo salvato" : `${savedCount} capi salvati`}.
+              {q.finito(savedCount)}
             </p>
             <p className="mt-0.5 opacity-80">
               <Link href="/" className="underline underline-offset-2">
-                Vai all’armadio
-              </Link>{" "}
-              oppure importa altre foto.
+                {q.vaiArmadio}
+              </Link>
+              {q.oppureAltre}
             </p>
           </div>
         ) : (
@@ -437,17 +438,17 @@ export function ImportQueue() {
               role="status"
               className="rounded-3xl bg-foreground px-5 py-4 text-[15px] leading-relaxed text-background"
             >
-              <p>Non chiudere l’app e non cambiare app finché l’import non è finito.</p>
+              <p>{q.nonChiudere}</p>
               <p className="mt-2 font-semibold">
                 {saving
-                  ? `Salvataggio ${saving.done + 1} di ${saving.total}…`
+                  ? q.salvataggio(saving.done + 1, saving.total)
                   : ready + failed < photos.length
-                    ? `Scontornate ${ready} di ${photos.length}`
+                    ? q.scontornate(ready, photos.length)
                     : failed
-                      ? `${failed === 1 ? "1 foto non riuscita" : `${failed} foto non riuscite`}: riprova o togli il capo.`
+                      ? q.nonRiuscite(failed)
                       : savedCount
-                        ? `Salvati ${savedCount} di ${cards.length}`
-                        : "Tutte le foto sono pronte."}
+                        ? q.salvati(savedCount, cards.length)
+                        : q.tuttePronte}
               </p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background/25">
                 <div
@@ -463,8 +464,7 @@ export function ImportQueue() {
 
         {skipped > 0 && (
           <p role="alert" className="rounded-3xl bg-surface-muted px-5 py-4 text-[15px] leading-relaxed">
-            Hai scelto {photos.length + skipped} foto: importo le prime {MAX_IMPORT_PHOTOS}. Le altre {skipped} puoi
-            importarle dopo, con un nuovo import.
+            {q.troppe(photos.length + skipped, MAX_IMPORT_PHOTOS, skipped)}
           </p>
         )}
 
@@ -474,15 +474,15 @@ export function ImportQueue() {
           onClick={() => {
             if (!photos.length || finished) return inputRef.current?.click();
             const message = savedCount
-              ? "Ricominciare? I capi già salvati restano nell’armadio; gli altri andranno persi."
-              : "Ricominciare? Le foto di questo import andranno perse.";
+              ? q.ricominciaSalvati
+              : q.ricomincia;
             if (window.confirm(message)) clear();
           }}
           className={`h-13 w-full rounded-2xl text-[16px] font-semibold disabled:opacity-40 ${
             photos.length && !finished ? "bg-surface-muted text-foreground" : "bg-foreground text-background"
           }`}
         >
-          {finished ? "Nuovo import" : photos.length ? "Ricomincia" : "Scegli le foto"}
+          {finished ? q.nuovoImport : photos.length ? q.ricominciaPulsante : q.scegliFoto}
         </button>
         <input
           ref={inputRef}
@@ -502,14 +502,14 @@ export function ImportQueue() {
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <p className="text-[15px] text-muted">
-                {selected.size ? `Selezionati: ${selected.size}` : "Tocca il cerchio di un capo per selezionarlo"}
+                {selected.size ? q.selezionati(selected.size) : q.toccaCerchio}
               </p>
               <button
                 type="button"
                 onClick={() => setSelected(selected.size ? new Set() : new Set(pending.map((card) => card.id)))}
                 className="h-11 shrink-0 pl-3 text-[15px] font-medium"
               >
-                {selected.size ? "Deseleziona" : "Seleziona tutti"}
+                {selected.size ? q.deseleziona : q.selezionaTutti}
               </button>
             </div>
             <button
@@ -518,10 +518,10 @@ export function ImportQueue() {
               className="h-13 w-full rounded-2xl bg-surface text-[16px] font-medium ring-1 ring-line"
             >
               {selected.size === 0
-                ? "Categoria e gruppi a tutti"
+                ? q.datiATutti
                 : selected.size === 1
-                  ? "Categoria e gruppi al selezionato"
-                  : `Categoria e gruppi ai ${selected.size} selezionati`}
+                  ? q.datiAlSelezionato
+                  : q.datiAiSelezionati(selected.size)}
             </button>
           </div>
         )}
@@ -534,7 +534,7 @@ export function ImportQueue() {
               if (!front) return null;
               const locked = !!saving || card.save === "salvato";
               const canMerge = index > 0 && !back && cards[index - 1].back === undefined && !cards[index - 1].save;
-              const title = `Capo ${index + 1}`;
+              const title = q.capo(index + 1);
               const isSelected = selected.has(card.id);
               const category = card.details.categoryId && categoryNames.get(card.details.categoryId);
               const summary = [
@@ -549,15 +549,15 @@ export function ImportQueue() {
                   <div className="mb-2 flex min-h-11 items-center justify-between gap-2 pl-1">
                     <p className="text-[15px] font-semibold">{title}</p>
                     {card.save === "salvato" ? (
-                      <span className="text-[14px] font-medium text-muted">Salvato</span>
+                      <span className="text-[14px] font-medium text-muted">{q.salvato}</span>
                     ) : card.save === "salvataggio" ? (
-                      <span className="text-[14px] font-medium text-muted">Salvataggio…</span>
+                      <span className="text-[14px] font-medium text-muted">{t.comune.salvataggio}</span>
                     ) : (
                       !locked && (
                         <button
                           type="button"
                           aria-pressed={isSelected}
-                          aria-label={`Seleziona ${title.toLowerCase()}`}
+                          aria-label={q.seleziona(title)}
                           onClick={() => toggleSelected(card.id)}
                           className="flex size-11 items-center justify-center"
                         >
@@ -585,24 +585,24 @@ export function ImportQueue() {
                   <div className={`grid grid-cols-2 gap-3 ${card.save === "salvato" ? "opacity-60" : ""}`}>
                     <PhotoTile
                       photo={front}
-                      label="Fronte"
+                      label={t.capo.fronte}
                       locked={locked}
-                      onCrop={() => openCrop(front, `${title} · Fronte`)}
-                      onErase={() => setEditing({ kind: "gomma", photoId: front.id, label: `${title} · Fronte` })}
+                      onCrop={() => openCrop(front, `${title} · ${t.capo.fronte}`)}
+                      onErase={() => setEditing({ kind: "gomma", photoId: front.id, label: `${title} · ${t.capo.fronte}` })}
                       onRetry={() => process(front)}
                     />
                     {back ? (
                       <PhotoTile
                         photo={back}
-                        label="Retro"
+                        label={t.capo.retro}
                         locked={locked}
-                        onCrop={() => openCrop(back, `${title} · Retro`)}
-                        onErase={() => setEditing({ kind: "gomma", photoId: back.id, label: `${title} · Retro` })}
+                        onCrop={() => openCrop(back, `${title} · ${t.capo.retro}`)}
+                        onErase={() => setEditing({ kind: "gomma", photoId: back.id, label: `${title} · ${t.capo.retro}` })}
                         onRetry={() => process(back)}
                       />
                     ) : (
                       <div className="flex aspect-[3/4] items-center justify-center rounded-2xl border border-dashed border-line px-3 text-center text-[13px] text-muted">
-                        Senza retro
+                        {q.senzaRetro}
                       </div>
                     )}
                   </div>
@@ -615,19 +615,19 @@ export function ImportQueue() {
                   >
                     <span className="min-w-0 flex-1">
                       <span className={`block truncate text-[15px] font-medium ${category ? "" : "text-muted"}`}>
-                        {category || "Scegli la categoria"}
+                        {category || q.scegliCategoria}
                       </span>
                       {summary.length > 0 && (
                         <span className="block truncate text-[13px] text-muted">{summary.join(" · ")}</span>
                       )}
                     </span>
-                    {!locked && <span className="shrink-0 text-[14px] font-medium text-muted">Dati</span>}
+                    {!locked && <span className="shrink-0 text-[14px] font-medium text-muted">{q.dati}</span>}
                   </button>
 
                   {card.save === "errore" && (
                     <div className="mt-2 flex items-center justify-between gap-2 px-1">
                       <p className="text-[13px] leading-snug text-muted">
-                        {limitReached ? "Non salvato: armadio pieno." : "Non salvato. Controlla la connessione."}
+                        {limitReached ? q.armadioPieno : q.nonSalvato}
                       </p>
                       {!saving && (
                         <button
@@ -636,7 +636,7 @@ export function ImportQueue() {
                           disabled={!isCardReady(card, byId)}
                           className="h-11 shrink-0 px-2 text-[14px] font-medium disabled:opacity-40"
                         >
-                          Riprova
+                          {t.comune.riprova}
                         </button>
                       )}
                     </div>
@@ -644,11 +644,11 @@ export function ImportQueue() {
 
                   {!locked && (
                     <div className="mt-2 flex border-t border-line pt-1">
-                      {back && <CardButton onClick={() => swap(card.id)}>Scambia</CardButton>}
-                      {back && <CardButton onClick={() => split(card.id)}>Separa</CardButton>}
-                      {canMerge && <CardButton onClick={() => mergeIntoPrevious(card.id)}>Unisci al precedente</CardButton>}
+                      {back && <CardButton onClick={() => swap(card.id)}>{q.scambia}</CardButton>}
+                      {back && <CardButton onClick={() => split(card.id)}>{q.separa}</CardButton>}
+                      {canMerge && <CardButton onClick={() => mergeIntoPrevious(card.id)}>{q.unisci}</CardButton>}
                       <CardButton onClick={() => removeCard(card)} muted>
-                        Togli
+                        {t.foto.togli}
                       </CardButton>
                     </div>
                   )}
@@ -667,17 +667,17 @@ export function ImportQueue() {
               className="h-13 w-full rounded-2xl bg-foreground text-[16px] font-semibold text-background disabled:opacity-40"
             >
               {saving
-                ? `Salvataggio ${saving.done + 1} di ${saving.total}…`
+                ? q.salvataggio(saving.done + 1, saving.total)
                 : pending.length === 1
-                  ? "Salva il capo"
-                  : `Salva tutti (${pending.length})`}
+                  ? q.salvaIlCapo
+                  : q.salvaTutti(pending.length)}
             </button>
             {!saving && (missing || saveErrors > 0) && (
               <p role={missing ? undefined : "alert"} className="text-center text-[14px] text-muted">
                 {missing ??
                   (limitReached
-                    ? ITEM_LIMIT_MESSAGE
-                    : `${saveErrors === 1 ? "1 capo non salvato" : `${saveErrors} capi non salvati`}. Controlla la connessione e riprova.`)}
+                    ? t.aggiungi.limite(MAX_ITEMS)
+                    : q.nonSalvati(saveErrors))}
               </p>
             )}
           </div>
@@ -705,7 +705,7 @@ export function ImportQueue() {
           <ItemDetails value={sheetCard.details} onChange={(details) => setDetails(sheetCard.id, details)} lists={lists} />
           <div className="mt-6">
             <SheetButton onClick={() => setSheet(null)} primary>
-              Fatto
+              {t.comune.fatto}
             </SheetButton>
           </div>
         </BottomSheet>
@@ -715,10 +715,10 @@ export function ImportQueue() {
         <ManySheet
           title={
             selected.size === 0
-              ? `A tutti i capi (${pending.length})`
+              ? q.aTutti(pending.length)
               : selected.size === 1
-                ? "Al capo selezionato"
-                : `Ai ${selected.size} capi selezionati`
+                ? q.alSelezionato
+                : q.aiSelezionati(selected.size)
           }
           lists={lists}
           onClose={() => setSheet(null)}
@@ -747,15 +747,16 @@ function ManySheet({
   onClose: () => void;
   onApply: (value: ItemDetailsValue) => void;
 }) {
+  const t = useT();
   const [value, setValue] = useState(EMPTY_DETAILS);
   return (
     <BottomSheet label={title} onClose={onClose}>
       <h2 className="mb-6 text-[20px] font-semibold">{title}</h2>
       <ItemDetails value={value} onChange={setValue} lists={lists} bulk />
       <div className="mt-6 grid grid-cols-2 gap-3">
-        <SheetButton onClick={onClose}>Annulla</SheetButton>
+        <SheetButton onClick={onClose}>{t.comune.annulla}</SheetButton>
         <SheetButton onClick={() => onApply(value)} disabled={!value.categoryId && !value.groupingIds.length} primary>
-          Applica
+          {t.importa.applica}
         </SheetButton>
       </div>
     </BottomSheet>
@@ -777,12 +778,14 @@ function PhotoTile({
   onErase: () => void;
   onRetry: () => void;
 }) {
+  const t = useT();
+  const f = t.foto;
   return (
     <figure>
       <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-2xl bg-surface-muted">
         {photo.status === "pronta" ? (
           // eslint-disable-next-line @next/next/no-img-element -- immagine locale (blob:)
-          <img src={photo.finalUrl} alt={`${label} ritoccato, foto ${photo.index}`} className="h-full w-full object-cover" />
+          <img src={photo.finalUrl} alt={`${f.ritoccato(label)}, ${t.importa.foto(photo.index)}`} className="h-full w-full object-cover" />
         ) : (
           <>
             {photo.thumbUrl && (
@@ -791,25 +794,25 @@ function PhotoTile({
             )}
             <span className="relative px-3 text-center text-[13px] leading-snug font-medium whitespace-pre-line">
               {photo.status === "errore"
-                ? "Non riuscito"
+                ? f.nonRiuscito
                 : photo.status === "in coda"
-                  ? "In attesa…"
-                  : (photo.progress ?? "Scontorno…")}
+                  ? f.inAttesa
+                  : progressLabel(photo.progress, t)}
             </span>
           </>
         )}
       </div>
       <figcaption className="mt-1.5 px-1 text-[13px] text-muted">
-        {label} · foto {photo.index}
+        {label} · {t.importa.foto(photo.index)}
       </figcaption>
       {!locked && (photo.status === "pronta" || photo.status === "errore") && (
         <div className="grid grid-cols-2">
           {photo.status === "pronta" ? (
-            <TileButton onClick={onErase}>Gomma</TileButton>
+            <TileButton onClick={onErase}>{f.gomma}</TileButton>
           ) : (
-            <TileButton onClick={onRetry}>Riprova</TileButton>
+            <TileButton onClick={onRetry}>{t.comune.riprova}</TileButton>
           )}
-          <TileButton onClick={onCrop}>Ritaglia</TileButton>
+          <TileButton onClick={onCrop}>{f.ritaglia}</TileButton>
         </div>
       )}
     </figure>

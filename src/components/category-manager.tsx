@@ -6,12 +6,12 @@ import { BottomSheet, SheetButton } from "@/components/bottom-sheet";
 import { CoverEditor, coverLabel, CoverRow } from "@/components/cover-editor";
 import { ChevronRightIcon, PlusIcon } from "@/components/icons";
 import { BackLink, PageHeader } from "@/components/page-header";
-import { ROLE_LABELS, type CategoryRole } from "@/lib/categories";
+import { CATEGORY_ROLES, type CategoryRole } from "@/lib/categories";
 import { deleteCoverPhoto, type Cover } from "@/lib/covers";
-import { countLabel } from "@/lib/format";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Category } from "@/lib/types";
+import { useT } from "@/i18n/language";
 
 /** underlayer: categoria "sopra" che negli outfit si porta sotto un altro capo (strato). */
 type CategoryWithCount = Category & Cover & { underlayer: boolean; items: { count: number }[] };
@@ -19,10 +19,9 @@ type CategoryWithCount = Category & Cover & { underlayer: boolean; items: { coun
 /** Pannello aperto: una categoria esistente da modificare, oppure "nuova". */
 type Editing = { category: CategoryWithCount } | { category: null };
 
-const ROLES = Object.keys(ROLE_LABELS) as CategoryRole[];
-
 export function CategoryManager() {
   const userId = useUser()?.id;
+  const t = useT();
   const [categories, setCategories] = useState<CategoryWithCount[] | null>(null);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -44,11 +43,11 @@ export function CategoryManager() {
 
   return (
     <>
-      <BackLink href="/" label="Armadio" />
-      <PageHeader title="Categorie" subtitle="Nome e ruolo negli outfit" />
+      <BackLink href="/" label={t.nav.armadio} />
+      <PageHeader title={t.home.categorie} subtitle={t.categorie.sottotitolo} />
 
       {error ? (
-        <p className="text-[15px] text-muted">Impossibile caricare le categorie. Controlla la connessione.</p>
+        <p className="text-[15px] text-muted">{t.categorie.errore}</p>
       ) : (
         <div className="space-y-4 pb-6">
           <ul className="divide-y divide-line rounded-3xl bg-surface ring-1 ring-line">
@@ -63,8 +62,8 @@ export function CategoryManager() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[16px] font-medium">{category.name}</span>
                       <span className="block text-[13px] text-muted">
-                        {ROLE_LABELS[category.role]}
-                        {category.underlayer && " (strato)"} · {countLabel(category.items[0]?.count ?? 0)}
+                        {t.ruoli[category.role]}
+                        {category.underlayer && t.categorie.strato} · {t.comune.capi(category.items[0]?.count ?? 0)}
                       </span>
                     </span>
                     <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
@@ -83,7 +82,7 @@ export function CategoryManager() {
             className="flex h-13 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-[16px] font-medium"
           >
             <PlusIcon width={20} height={20} />
-            Nuova categoria
+            {t.categorie.nuova}
           </button>
         </div>
       )}
@@ -119,6 +118,8 @@ function CategorySheet({
   onDone: () => void;
   onCoverChanged: () => void;
 }) {
+  const t = useT();
+  const k = t.categorie;
   const [name, setName] = useState(category?.name ?? "");
   const [role, setRole] = useState<CategoryRole>(category?.role ?? "sopra");
   const [underlayer, setUnderlayer] = useState(category?.underlayer ?? false);
@@ -143,39 +144,39 @@ function CategorySheet({
     const { error } = await action();
     setPending(false);
     if (!error) return onDone();
-    setMessage(error.code === "23505" ? "Esiste già una categoria con questo nome." : failure);
+    setMessage(error.code === "23505" ? k.nomeEsistente : failure);
   }
 
   function save() {
     const trimmed = name.trim();
-    if (!trimmed) return setMessage("Scrivi un nome.");
+    if (!trimmed) return setMessage(k.scriviNome);
     const supabase = getSupabase();
     if (!category) {
       const position = Math.max(-1, ...categories.map((c) => c.position)) + 1;
       return run(
         async () => supabase.from("categories").insert({ name: trimmed, role, position, underlayer: isUnderlayer }),
-        "Categoria non creata. Controlla la connessione e riprova.",
+        k.nonCreata,
       );
     }
     return run(
       async () => supabase.from("categories").update({ name: trimmed, role, underlayer: isUnderlayer }).eq("id", category.id),
-      "Modifiche non salvate. Controlla la connessione e riprova.",
+      k.nonSalvata,
     );
   }
 
   function remove(moveTo?: string) {
     if (!category) return;
-    if (!moveTo && !window.confirm(`Eliminare la categoria “${category.name}”?`)) return;
+    if (!moveTo && !window.confirm(k.eliminaConferma(category.name))) return;
     return run(async () => {
       const result = await getSupabase().rpc("delete_category", { category: category.id, move_to: moveTo ?? null });
       // La foto di copertina caricata non serve più
       if (!result.error) await deleteCoverPhoto(cover.cover_photo_path);
       return result;
-    }, "Categoria non eliminata. Controlla la connessione e riprova.");
+    }, k.nonEliminata);
   }
 
   return (
-    <BottomSheet label={category ? `Modifica ${category.name}` : "Nuova categoria"} onClose={onClose}>
+    <BottomSheet label={category ? t.comune.modificaNome(category.name) : k.nuova} onClose={onClose}>
       {step === "copertina" && category ? (
         <CoverEditor
           table="categories"
@@ -189,24 +190,24 @@ function CategorySheet({
         />
       ) : step === "modifica" ? (
         <div className="space-y-6">
-          <h2 className="text-[20px] font-semibold">{category ? "Modifica categoria" : "Nuova categoria"}</h2>
+          <h2 className="text-[20px] font-semibold">{category ? k.modifica : k.nuova}</h2>
 
           <label className="block">
-            <span className="mb-1.5 block text-[13px] font-medium text-muted">Nome</span>
+            <span className="mb-1.5 block text-[13px] font-medium text-muted">{t.comune.nome}</span>
             <input
               type="text"
               maxLength={40}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="es. Gilet"
+              placeholder={k.esempio}
               className="h-13 w-full rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground"
             />
           </label>
 
           <fieldset className="min-w-0">
-            <legend className="mb-1.5 text-[13px] font-medium text-muted">Ruolo negli outfit</legend>
+            <legend className="mb-1.5 text-[13px] font-medium text-muted">{k.ruolo}</legend>
             <div className="flex flex-wrap gap-2">
-              {ROLES.map((value) => (
+              {CATEGORY_ROLES.map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -216,7 +217,7 @@ function CategorySheet({
                     role === value ? "bg-foreground text-background" : "bg-surface ring-1 ring-line"
                   }`}
                 >
-                  {ROLE_LABELS[value]}
+                  {t.ruoli[value]}
                 </button>
               ))}
             </div>
@@ -231,9 +232,9 @@ function CategorySheet({
               className="flex min-h-15 w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-medium">Si porta sotto</span>
+                <span className="block text-[16px] font-medium">{k.siPortaSotto}</span>
                 <span className="block text-[13px] leading-snug text-muted">
-                  Negli outfit può fare da strato sotto felpe e camicie, mai il contrario
+                  {k.siPortaSottoNota}
                 </span>
               </span>
               <span
@@ -250,14 +251,14 @@ function CategorySheet({
             </button>
           )}
 
-          {category && <CoverRow label={coverLabel(cover)} onClick={() => setStep("copertina")} disabled={pending} />}
+          {category && <CoverRow label={coverLabel(cover, t)} onClick={() => setStep("copertina")} disabled={pending} />}
 
           <div className="grid grid-cols-2 gap-3">
             <SheetButton onClick={onClose} disabled={pending}>
-              Annulla
+              {t.comune.annulla}
             </SheetButton>
             <SheetButton onClick={save} disabled={pending || !changed || !name.trim()} primary>
-              {pending ? "Salvataggio…" : category ? "Salva" : "Crea"}
+              {pending ? t.comune.salvataggio : category ? t.comune.salva : t.comune.crea}
             </SheetButton>
           </div>
 
@@ -268,16 +269,15 @@ function CategorySheet({
               disabled={pending || others.length === 0}
               className="h-11 w-full text-[15px] font-medium text-muted disabled:opacity-40"
             >
-              Elimina categoria
+              {k.elimina}
             </button>
           )}
         </div>
       ) : (
         <div className="space-y-4">
-          <h2 className="text-[20px] font-semibold">Dove spostare i capi?</h2>
+          <h2 className="text-[20px] font-semibold">{k.doveSpostare}</h2>
           <p className="text-[15px] leading-relaxed text-muted">
-            “{category?.name}” contiene {countLabel(count)}. Scegli la categoria in cui spostarli: poi “{category?.name}”
-            verrà eliminata. I capi e le loro foto restano.
+            {k.spostaTesto(category?.name ?? "", t.comune.capi(count))}
           </p>
           <ul className="divide-y divide-line rounded-3xl bg-surface ring-1 ring-line">
             {others.map((other) => (
@@ -289,13 +289,13 @@ function CategorySheet({
                   className="flex min-h-13 w-full items-center justify-between gap-3 px-5 py-3 text-left text-[16px] disabled:opacity-40"
                 >
                   <span className="truncate">{other.name}</span>
-                  <span className="shrink-0 text-[13px] text-muted">{ROLE_LABELS[other.role]}</span>
+                  <span className="shrink-0 text-[13px] text-muted">{t.ruoli[other.role]}</span>
                 </button>
               </li>
             ))}
           </ul>
           <SheetButton onClick={() => setStep("modifica")} disabled={pending}>
-            Indietro
+            {t.comune.indietro}
           </SheetButton>
         </div>
       )}

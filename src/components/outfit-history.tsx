@@ -6,12 +6,13 @@ import { useUser } from "@/components/auth-provider";
 import { BottomSheet, SheetButton } from "@/components/bottom-sheet";
 import { LaundryPrompt, type WornPiece } from "@/components/laundry-prompt";
 import { SaveOutfitSheet } from "@/components/save-outfit-sheet";
-import { dayLabel, localDate, SLOT_LABELS, SLOTS, type Slot } from "@/lib/outfit";
+import { dayLabel, localDate, SLOTS, type Slot } from "@/lib/outfit";
 import { deleteOutfit, saveOutfit } from "@/lib/outfits";
 import { usePhotoUrls } from "@/lib/photo-urls";
 import { isComplete } from "@/lib/saved-outfits";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
+import { useLanguage, useT } from "@/i18n/language";
 
 /** Outfit caricati per volta, dal più recente. */
 const PAGE_SIZE = 30;
@@ -29,6 +30,9 @@ function pieces(outfit: HistoryOutfit) {
 
 export function OutfitHistory() {
   const userId = useUser()?.id;
+  const t = useT();
+  const h = t.storico;
+  const { locale } = useLanguage();
   const [outfits, setOutfits] = useState<HistoryOutfit[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -75,7 +79,7 @@ export function OutfitHistory() {
     else days.push({ wornOn: outfit.worn_on, outfits: [outfit] });
   }
 
-  if (error) return <p className="text-[15px] text-muted">Impossibile caricare lo Storico. Controlla la connessione.</p>;
+  if (error) return <p className="text-[15px] text-muted">{h.errore}</p>;
 
   if (!outfits) {
     return (
@@ -90,11 +94,11 @@ export function OutfitHistory() {
   if (!outfits.length) {
     return (
       <p className="rounded-3xl border border-dashed border-line px-6 py-10 text-center text-[15px] leading-relaxed text-muted">
-        Ancora nessun outfit. In{" "}
+        {h.nessunoPrima}
         <Link href="/outfit" className="font-medium text-foreground underline underline-offset-2">
-          Outfit
-        </Link>{" "}
-        generane uno e premi “Lo indosso oggi”.
+          {t.nav.outfit}
+        </Link>
+        {h.nessunoDopo}
       </p>
     );
   }
@@ -103,15 +107,15 @@ export function OutfitHistory() {
     <div className="space-y-8 pb-6">
       {kept && (
         <p role="status" className="rounded-3xl bg-foreground px-5 py-4 text-[15px] text-background">
-          Outfit salvato.{" "}
+          {h.outfitSalvato}
           <Link href="/outfit/salvati" className="underline underline-offset-2">
-            Apri i Salvati
+            {t.compositore.apriSalvati}
           </Link>
         </p>
       )}
       {days.map((day) => (
         <section key={day.wornOn}>
-          <h2 className="mb-3 text-[17px] font-semibold">{dayLabel(day.wornOn)}</h2>
+          <h2 className="mb-3 text-[17px] font-semibold">{dayLabel(day.wornOn, t, locale)}</h2>
           <ul className="space-y-3">
             {day.outfits.map((outfit) => {
               const list = pieces(outfit);
@@ -120,7 +124,7 @@ export function OutfitHistory() {
                   <button
                     type="button"
                     onClick={() => setOpen(outfit)}
-                    aria-label={`Outfit di ${dayLabel(outfit.worn_on).toLowerCase()}`}
+                    aria-label={h.outfitDi(dayLabel(outfit.worn_on, t, locale))}
                     className="flex w-full gap-2 rounded-3xl bg-surface p-3 ring-1 ring-line transition-transform active:scale-[0.99]"
                   >
                     {list.length ? (
@@ -142,7 +146,7 @@ export function OutfitHistory() {
                         </span>
                       ))
                     ) : (
-                      <span className="px-2 py-4 text-[14px] text-muted">I capi di questo outfit sono stati eliminati.</span>
+                      <span className="px-2 py-4 text-[14px] text-muted">{t.salvati.capiEliminati}</span>
                     )}
                   </button>
                 </li>
@@ -159,7 +163,7 @@ export function OutfitHistory() {
           disabled={loadingMore}
           className="h-13 w-full rounded-2xl bg-surface-muted text-[16px] font-medium disabled:opacity-40"
         >
-          {loadingMore ? "Caricamento…" : "Mostra outfit precedenti"}
+          {loadingMore ? h.caricamento : h.precedenti}
         </button>
       )}
 
@@ -219,10 +223,13 @@ function OutfitSheet({
   onDeleted: () => void;
   onKeep: () => void;
 }) {
+  const t = useT();
+  const h = t.storico;
+  const { locale } = useLanguage();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const list = pieces(outfit);
-  const title = `Outfit di ${dayLabel(outfit.worn_on).toLowerCase()}`;
+  const title = h.outfitDi(dayLabel(outfit.worn_on, t, locale));
 
   async function wearAgain() {
     setPending(true);
@@ -235,13 +242,13 @@ function OutfitSheet({
       onWornAgain();
     } catch (error) {
       console.warn("Outfit non salvato", error);
-      setMessage("Outfit non salvato. Controlla la connessione e riprova.");
+      setMessage(t.compositore.nonSalvato);
       setPending(false);
     }
   }
 
   async function remove() {
-    if (!window.confirm("Eliminare questo outfit dallo Storico? I capi restano nell’armadio.")) return;
+    if (!window.confirm(h.eliminaConferma)) return;
     setPending(true);
     setMessage(null);
     try {
@@ -249,7 +256,7 @@ function OutfitSheet({
       onDeleted();
     } catch (error) {
       console.warn("Outfit non eliminato", error);
-      setMessage("Outfit non eliminato. Controlla la connessione e riprova.");
+      setMessage(t.salvati.nonEliminato);
       setPending(false);
     }
   }
@@ -269,24 +276,24 @@ function OutfitSheet({
                     <img src={urls[piece.item.front_path]} alt="" className="h-full w-full object-cover" />
                   )}
                 </span>
-                <span className="mt-1.5 block px-1 text-[13px] text-muted">{SLOT_LABELS[piece.slot]}</span>
+                <span className="mt-1.5 block px-1 text-[13px] text-muted">{t.posti[piece.slot]}</span>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-[15px] text-muted">I capi di questo outfit sono stati eliminati.</p>
+        <p className="text-[15px] text-muted">{t.salvati.capiEliminati}</p>
       )}
 
       <div className="mt-6 space-y-3">
         {list.length > 0 && (
           <SheetButton onClick={wearAgain} disabled={pending} primary>
-            {pending ? "Attendi…" : "Lo indosso di nuovo oggi"}
+            {pending ? t.comune.attendi : h.indossoDiNuovo}
           </SheetButton>
         )}
         {isComplete(list) && (
           <SheetButton onClick={onKeep} disabled={pending}>
-            Salva questo outfit
+            {h.salvaQuesto}
           </SheetButton>
         )}
         <button
@@ -295,7 +302,7 @@ function OutfitSheet({
           disabled={pending}
           className="h-11 w-full text-[15px] font-medium text-muted disabled:opacity-40"
         >
-          Elimina dallo Storico
+          {h.elimina}
         </button>
       </div>
 

@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n/language";
 import { applyTheme, readThemePreference, THEME_STORAGE_KEY, type ThemePreference } from "@/lib/theme";
 
-const OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: "sistema", label: "Automatico" },
-  { value: "chiaro", label: "Chiaro" },
-  { value: "scuro", label: "Scuro" },
-];
+const OPTIONS = [
+  { value: "sistema", label: "temaAutomatico" },
+  { value: "chiaro", label: "temaChiaro" },
+  { value: "scuro", label: "temaScuro" },
+] as const;
 
 export function ThemeSelector() {
+  const t = useT();
   const [preference, setPreference] = useState<ThemePreference>("sistema");
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export function ThemeSelector() {
   }
 
   return (
-    <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-muted p-1">
+    <div role="radiogroup" aria-label={t.profilo.tema} className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-muted p-1">
       {OPTIONS.map(({ value, label }) => (
         <button
           key={value}
@@ -39,7 +41,7 @@ export function ThemeSelector() {
             preference === value ? "bg-surface text-foreground shadow-sm" : "text-muted"
           }`}
         >
-          {label}
+          {t.profilo[label]}
         </button>
       ))}
     </div>

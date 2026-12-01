@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { BottomSheet, SheetButton } from "@/components/bottom-sheet";
 import { putInLaundry } from "@/lib/items";
-import { SLOT_LABELS, type Slot } from "@/lib/outfit";
+import type { Slot } from "@/lib/outfit";
 import { usePhotoUrls } from "@/lib/photo-urls";
+import { useT } from "@/i18n/language";
 
 /** Posti già spuntati: scarpe e capospalla di solito non si lavano a ogni uso. */
 const CHECKED_SLOTS: Slot[] = ["sopra", "strato", "sotto"];
@@ -16,6 +17,8 @@ export function LaundryPrompt({ pieces, onDone }: { pieces: WornPiece[]; onDone:
   const [checked, setChecked] = useState(
     () => new Set(pieces.filter((piece) => CHECKED_SLOTS.includes(piece.slot)).map((piece) => piece.itemId)),
   );
+  const t = useT();
+  const c = t.cestoDomanda;
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const urls = usePhotoUrls(pieces.map((piece) => piece.frontPath));
@@ -42,9 +45,9 @@ export function LaundryPrompt({ pieces, onDone }: { pieces: WornPiece[]; onDone:
   }
 
   return (
-    <BottomSheet label="Quali capi metti nel cesto?" onClose={() => onDone([])}>
-      <h2 className="text-[20px] font-semibold">Quali capi metti nel cesto?</h2>
-      <p className="mt-1 mb-4 text-[14px] text-muted">I capi nel cesto non vengono proposti negli outfit.</p>
+    <BottomSheet label={c.titolo} onClose={() => onDone([])}>
+      <h2 className="text-[20px] font-semibold">{c.titolo}</h2>
+      <p className="mt-1 mb-4 text-[14px] text-muted">{c.nota}</p>
 
       <ul className="grid grid-cols-3 gap-2">
         {pieces.map((piece) => {
@@ -54,7 +57,7 @@ export function LaundryPrompt({ pieces, onDone }: { pieces: WornPiece[]; onDone:
               <button
                 type="button"
                 aria-pressed={isChecked}
-                aria-label={`${SLOT_LABELS[piece.slot]}: ${isChecked ? "nel cesto" : "non nel cesto"}`}
+                aria-label={`${t.posti[piece.slot]}: ${isChecked ? c.nelCesto : c.nonNelCesto}`}
                 onClick={() => toggle(piece.itemId)}
                 className={`relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-surface-muted ${
                   isChecked ? "ring-2 ring-foreground" : ""
@@ -87,7 +90,7 @@ export function LaundryPrompt({ pieces, onDone }: { pieces: WornPiece[]; onDone:
                   )}
                 </span>
               </button>
-              <p className="mt-1 px-1 text-[13px] text-muted">{SLOT_LABELS[piece.slot]}</p>
+              <p className="mt-1 px-1 text-[13px] text-muted">{t.posti[piece.slot]}</p>
             </li>
           );
         })}
@@ -95,16 +98,16 @@ export function LaundryPrompt({ pieces, onDone }: { pieces: WornPiece[]; onDone:
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <SheetButton onClick={() => onDone([])} disabled={pending}>
-          Salta
+          {c.salta}
         </SheetButton>
         <SheetButton onClick={confirm} disabled={pending || checked.size === 0} primary>
-          {pending ? "Attendi…" : `Nel cesto (${checked.size})`}
+          {pending ? t.comune.attendi : c.metti(checked.size)}
         </SheetButton>
       </div>
 
       {failed && (
         <p role="alert" className="mt-4 text-center text-[14px] text-muted">
-          Cesto non aggiornato. Controlla la connessione e riprova.
+          {c.nonAggiornato}
         </p>
       )}
     </BottomSheet>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useUser } from "@/components/auth-provider";
 import { BackLink } from "@/components/page-header";
+import { useT } from "@/i18n/language";
 
 /**
  * La privacy si apre dal Profilo (con l'account) o dalla registrazione (senza): si torna da dove si è venuti.
@@ -10,6 +11,7 @@ import { BackLink } from "@/components/page-header";
  */
 export function PrivacyBackLink() {
   const user = useUser();
+  const t = useT();
   const [signUpHref, setSignUpHref] = useState("/accedi");
 
   useEffect(() => {
@@ -18,5 +20,9 @@ export function PrivacyBackLink() {
     if (invite) setSignUpHref(`/accedi?invito=${encodeURIComponent(invite)}`);
   }, []);
 
-  return user ? <BackLink href="/profilo" label="Profilo" /> : <BackLink href={signUpHref} label="Registrati" />;
+  return user ? (
+    <BackLink href="/profilo" label={t.nav.profilo} />
+  ) : (
+    <BackLink href={signUpHref} label={t.privacy.registrati} />
+  );
 }

@@ -1,14 +1,7 @@
 export type CategoryRole = "sopra" | "sotto" | "scarpe" | "capospalla" | "accessorio" | "escluso";
 
-/** Nomi dei ruoli mostrati all'utente, nell'ordine in cui si scelgono. */
-export const ROLE_LABELS: Record<CategoryRole, string> = {
-  sopra: "Sopra",
-  sotto: "Sotto",
-  scarpe: "Scarpe",
-  capospalla: "Capospalla",
-  accessorio: "Accessori",
-  escluso: "Escluso dagli outfit",
-};
+/** Ruoli nell'ordine in cui si scelgono; i nomi mostrati sono nel dizionario (t.ruoli). */
+export const CATEGORY_ROLES: CategoryRole[] = ["sopra", "sotto", "scarpe", "capospalla", "accessorio", "escluso"];
 
 export type DefaultCategory = { name: string; role: CategoryRole };
 

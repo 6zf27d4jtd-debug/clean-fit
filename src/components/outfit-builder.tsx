@@ -18,7 +18,6 @@ import {
   localDate,
   OUTFIT_ROLES,
   pickRandom,
-  SLOT_LABELS,
   type OutfitCandidate,
   type OutfitOptions,
   type Slot,
@@ -29,6 +28,7 @@ import { QUERIES } from "@/lib/queries";
 import type { SavedOutfit } from "@/lib/saved-outfits";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Grouping } from "@/lib/types";
+import { useT } from "@/i18n/language";
 
 type ItemRow = {
   id: string;
@@ -78,6 +78,9 @@ export function OutfitBuilderSkeleton() {
 /** Senza `editId`: proposte del giorno. Con `editId`: modifica dell'outfit salvato con quell'id. */
 export function OutfitBuilder({ editId }: { editId?: string }) {
   const userId = useUser()?.id;
+  const t = useT();
+  const k = t.compositore;
+  const L = t.posti;
   const router = useRouter();
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState(false);
@@ -322,21 +325,20 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
 
   if (error) return <p className="text-[15px] text-muted">Impossibile caricare l’armadio. Controlla la connessione.</p>;
 
-  if (editing === "assente") return <p className="text-[15px] text-muted">Outfit non trovato.</p>;
+  if (editing === "assente") return <p className="text-[15px] text-muted">{k.nonTrovato}</p>;
 
   if (!data || (editId && !editing)) return <OutfitBuilderSkeleton />;
 
-  const groupsLabel = options.groupIds.length ? " nei gruppi scelti" : "";
 
   return (
     <div className="space-y-6 pb-6">
       <section className="space-y-4">
         {data.groupings.length > 0 && (
           <div>
-            <p className="mb-2 text-[15px] font-semibold">Gruppi</p>
+            <p className="mb-2 text-[15px] font-semibold">{t.nav.gruppi}</p>
             <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
               <Chip selected={!options.groupIds.length} onClick={() => setOptions((prev) => ({ ...prev, groupIds: [] }))}>
-                Tutti
+                {k.tutti}
               </Chip>
               {data.groupings.map((grouping) => (
                 <Chip
@@ -352,10 +354,10 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Switch checked={options.capospalla} onClick={() => toggleOption("capospalla")} label="Capospalla" />
-          <Switch checked={options.strato} onClick={() => toggleOption("strato")} label="Strato sotto" />
+          <Switch checked={options.capospalla} onClick={() => toggleOption("capospalla")} label={L.capospalla} />
+          <Switch checked={options.strato} onClick={() => toggleOption("strato")} label={L.strato} />
           <div className="col-span-2">
-            <Switch checked={options.matchColors} onClick={toggleMatchColors} label="Abbina i colori" />
+            <Switch checked={options.matchColors} onClick={toggleMatchColors} label={k.abbinaColori} />
           </div>
         </div>
 
@@ -364,15 +366,15 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
           onClick={() => generate()}
           className="h-13 w-full rounded-2xl bg-foreground text-[16px] font-semibold text-background"
         >
-          {generated ? "Rigenera" : "Genera outfit"}
+          {generated ? k.rigenera : k.genera}
         </button>
         <p className="-mt-2 px-1 text-center text-[13px] leading-snug text-muted">
           {data.recentDays === 0
-            ? "Nessun capo escluso: puoi cambiarlo dal Profilo."
+            ? k.nessunoEscluso
             : includeRecent
-              ? "Includo anche i capi indossati di recente."
-              : `Evito i capi indossati negli ultimi ${data.recentDays === 1 ? "giorno" : `${data.recentDays} giorni`}.`}
-          {locked.size > 0 && " I capi col lucchetto restano."}
+              ? k.includoRecenti
+              : k.evito(data.recentDays)}
+          {locked.size > 0 && k.lucchetto}
         </p>
       </section>
 
@@ -389,12 +391,12 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
           return (
             <li key={slot} className="flex flex-col rounded-3xl bg-surface p-3 ring-1 ring-line">
               <div className="mb-1 flex items-center justify-between pl-1">
-                <p className="text-[15px] font-semibold">{SLOT_LABELS[slot]}</p>
+                <p className="text-[15px] font-semibold">{L[slot]}</p>
                 {item && (
                   <button
                     type="button"
                     aria-pressed={isLocked}
-                    aria-label={isLocked ? `Sblocca ${SLOT_LABELS[slot]}` : `Blocca ${SLOT_LABELS[slot]}`}
+                    aria-label={isLocked ? k.sblocca(L[slot]) : k.blocca(L[slot])}
                     onClick={() => toggleLock(slot)}
                     className={`-mr-1 flex size-11 items-center justify-center rounded-full ${
                       isLocked ? "text-foreground" : "text-muted"
@@ -408,7 +410,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
               <button
                 type="button"
                 onClick={() => setPicking(slot)}
-                aria-label={`Scegli ${SLOT_LABELS[slot]}`}
+                aria-label={k.scegliPosto(L[slot])}
                 className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-2xl bg-surface-muted"
               >
                 {item ? (
@@ -425,19 +427,21 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
                 ) : (
                   <span className="px-3 text-center text-[13px] leading-snug text-muted">
                     {!generated
-                      ? "Genera o scegli tu"
+                      ? k.generaOScegli
                       : !anyFitting
-                        ? `Nessun capo adatto${groupsLabel}`
+                        ? options.groupIds.length
+                          ? k.nessunoAdattoGruppi
+                          : k.nessunoAdatto
                         : loose.length === 0
-                          ? "Tutti nel cesto"
+                          ? k.tuttiNelCesto
                         : strict.length === 0 && !includeRecent
-                          ? "Tutti indossati di recente"
-                          : "Genera o scegli tu"}
+                          ? k.tuttiRecenti
+                          : k.generaOScegli}
                   </span>
                 )}
                 {item && (item.inLaundry || data.recent.has(item.id)) && (
                   <span className="absolute inset-x-2 bottom-2 rounded-full bg-background/90 px-2 py-1 text-center text-[12px] font-medium">
-                    {item.inLaundry ? "Da lavare" : "Indossato di recente"}
+                    {item.inLaundry ? t.capo.daLavare : k.indossatoRecente}
                   </span>
                 )}
               </button>
@@ -449,10 +453,10 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
                   disabled={candidates(slot).length === 0 || (candidates(slot).length === 1 && !!item)}
                   className="h-11 text-[14px] font-medium disabled:opacity-40"
                 >
-                  {item ? "Cambia" : "A caso"}
+                  {item ? k.cambia : k.aCaso}
                 </button>
                 <button type="button" onClick={() => setPicking(slot)} className="h-11 text-[14px] font-medium">
-                  Scegli
+                  {k.scegli}
                 </button>
               </div>
             </li>
@@ -462,10 +466,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
 
       {options.matchColors && accents.length > 1 && (
         <p role="status" className="-mt-2 px-1 text-center text-[14px] leading-snug text-muted">
-          {accents.length === 2
-            ? `Due colori accesi: ${accents[0]} e ${accents[1]}.`
-            : `Colori accesi: ${accents.slice(0, -1).join(", ")} e ${accents.at(-1)}.`}{" "}
-          Con un solo colore acceso l’outfit si abbina meglio.
+          {k.coloriAccesi(accents)} {k.unSoloColore}
         </p>
       )}
 
@@ -477,17 +478,17 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
             disabled={missingRequired}
             className="h-13 w-full rounded-2xl bg-foreground text-[16px] font-semibold text-background disabled:opacity-40"
           >
-            Salva modifiche
+            {k.salvaModifiche}
           </button>
         )}
         {savedKey === outfitKey ? (
           <div role="status" className="rounded-3xl bg-foreground px-5 py-4 text-[15px] text-background">
-            <p className="font-semibold">Outfit salvato nello Storico.</p>
+            <p className="font-semibold">{k.salvatoStorico}</p>
             <p className="mt-0.5 opacity-80">
               <Link href="/outfit/storico" className="underline underline-offset-2">
-                Apri lo Storico
-              </Link>{" "}
-              oppure genera un altro outfit.
+                {k.apriStorico}
+              </Link>
+              {k.oppureAltro}
             </p>
           </div>
         ) : (
@@ -499,7 +500,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
                 disabled={missingRequired || wearing === "salvataggio"}
                 className="h-13 flex-1 rounded-2xl bg-surface text-[16px] font-semibold ring-1 ring-foreground disabled:opacity-40 disabled:ring-line"
               >
-                {wearing === "salvataggio" ? "Salvataggio…" : "Lo indosso oggi"}
+                {wearing === "salvataggio" ? t.comune.salvataggio : k.indossoOggi}
               </button>
               {!editId && (
                 <button
@@ -508,23 +509,23 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
                   disabled={missingRequired || keptKey === outfitKey}
                   className="h-13 shrink-0 rounded-2xl bg-surface-muted px-5 text-[16px] font-semibold disabled:opacity-40"
                 >
-                  {keptKey === outfitKey ? "Salvato" : "Salva"}
+                  {keptKey === outfitKey ? t.importa.salvato : t.comune.salva}
                 </button>
               )}
             </div>
             {keptKey === outfitKey && (
               <p role="status" className="text-center text-[14px] text-muted">
-                Salvato tra gli outfit.{" "}
+                {k.salvatoTraOutfit}
                 <Link href="/outfit/salvati" className="font-medium text-foreground underline underline-offset-2">
-                  Apri i Salvati
+                  {k.apriSalvati}
                 </Link>
               </p>
             )}
             {(missingRequired || wearing === "errore") && (
               <p role={wearing === "errore" ? "alert" : undefined} className="text-center text-[14px] text-muted">
                 {wearing === "errore"
-                  ? "Outfit non salvato. Controlla la connessione e riprova."
-                  : "Per salvarlo servono Sopra, Sotto e Scarpe."}
+                  ? k.nonSalvato
+                  : k.servono(L.sopra, L.sotto, L.scarpe)}
               </p>
             )}
           </>
@@ -537,8 +538,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
         slots.some((slot) => !outfit[slot] && candidates(slot, false).length === 0 && candidates(slot, true).length > 0) && (
           <div className="space-y-2 rounded-3xl bg-surface-muted px-5 py-4">
             <p className="text-[15px] leading-relaxed">
-              Per alcuni posti tutti i capi adatti sono stati indossati negli ultimi{" "}
-              {data.recentDays === 1 ? "giorno" : `${data.recentDays} giorni`}.
+              {k.alcuniPosti(data.recentDays)}
             </p>
             <button
               type="button"
@@ -548,15 +548,15 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
               }}
               className="h-11 w-full rounded-2xl bg-surface text-[15px] font-medium ring-1 ring-line"
             >
-              Includi anche quelli
+              {k.includiAnche}
             </button>
           </div>
         )}
 
       {picking && (
-        <BottomSheet label={`Scegli ${SLOT_LABELS[picking]}`} onClose={() => setPicking(null)}>
+        <BottomSheet label={k.scegliPosto(L[picking])} onClose={() => setPicking(null)}>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-[20px] font-semibold">{SLOT_LABELS[picking]}</h2>
+            <h2 className="text-[20px] font-semibold">{L[picking]}</h2>
             {outfit[picking] && (
               <button
                 type="button"
@@ -566,15 +566,15 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
                 }}
                 className="h-11 px-1 text-[15px] font-medium text-muted"
               >
-                Togli
+                {t.foto.togli}
               </button>
             )}
           </div>
           {pickerItems.length === 0 ? (
             <p className="pb-4 text-[15px] leading-relaxed text-muted">
               {picking === "strato"
-                ? "Nessun capo che si porta sotto. In Armadio → Modifica, apri una categoria “Sopra” e attiva “Si porta sotto”."
-                : "Nessun capo adatto nell’armadio."}
+                ? k.nessunoStrato
+                : k.nessunoNellArmadio}
             </p>
           ) : (
             <ul className="grid grid-cols-3 gap-2 pb-2">
@@ -597,7 +597,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
                       )}
                       {(item.inLaundry || data.recent.has(item.id)) && (
                         <span className="absolute inset-x-1 bottom-1 rounded-full bg-background/90 py-0.5 text-center text-[11px] font-medium">
-                          {item.inLaundry ? "Da lavare" : "Di recente"}
+                          {item.inLaundry ? t.capo.daLavare : k.diRecente}
                         </span>
                       )}
                     </button>
@@ -607,10 +607,10 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
             </ul>
           )}
           {options.groupIds.length > 0 && pickerItems.some((item) => !inGroups(item, options.groupIds)) && (
-            <p className="pb-2 text-[13px] text-muted">Più chiari: capi fuori dai gruppi scelti.</p>
+            <p className="pb-2 text-[13px] text-muted">{k.chiariGruppi}</p>
           )}
           {pickerItems.some((item) => clashes(item, picking)) && (
-            <p className="pb-2 text-[13px] text-muted">Più chiari: colori che non si abbinano al resto dell’outfit.</p>
+            <p className="pb-2 text-[13px] text-muted">{k.chiariColori}</p>
           )}
         </BottomSheet>
       )}
@@ -618,7 +618,7 @@ export function OutfitBuilder({ editId }: { editId?: string }) {
       {saving && (
         <SaveOutfitSheet
           outfitId={editId}
-          title={editId ? "Salva modifiche" : "Salva outfit"}
+          title={editId ? k.salvaModifiche : k.salvaOutfit}
           initialName={editing?.name}
           initialOccasionIds={editing?.occasionIds}
           pieces={pieces}

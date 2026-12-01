@@ -4,17 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClockIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { useT } from "@/i18n/language";
 
 const TABS = [
-  { href: "/outfit", label: "Proponi" },
-  { href: "/outfit/salvati", label: "Salvati" },
-];
+  { href: "/outfit", label: "proponi" },
+  { href: "/outfit/salvati", label: "salvati" },
+] as const;
 
 /** Interruttore in alto nella pagina Outfit: proposte del giorno oppure outfit salvati. */
 export function OutfitTabs() {
   const pathname = usePathname();
+  const t = useT();
   return (
-    <nav aria-label="Outfit" className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted p-1">
+    <nav aria-label={t.nav.outfit} className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted p-1">
       {TABS.map((tab) => {
         const active = pathname === tab.href;
         return (
@@ -26,7 +28,7 @@ export function OutfitTabs() {
               active ? "bg-background shadow-sm" : "text-muted"
             }`}
           >
-            {tab.label}
+            {t.outfit[tab.label]}
           </Link>
         );
       })}
@@ -35,19 +37,20 @@ export function OutfitTabs() {
 }
 
 /** Intestazione comune a Proponi e Salvati: titolo, Storico e interruttore. */
-export function OutfitHeader({ subtitle }: { subtitle: string }) {
+export function OutfitHeader({ page }: { page: "proponi" | "salvati" }) {
+  const t = useT();
   return (
     <>
       <PageHeader
-        title="Outfit"
-        subtitle={subtitle}
+        title={t.nav.outfit}
+        subtitle={page === "proponi" ? t.outfit.sottotitoloProponi : t.outfit.sottotitoloSalvati}
         action={
           <Link
             href="/outfit/storico"
             className="flex h-11 items-center gap-1.5 rounded-full bg-surface px-4 text-[15px] font-medium ring-1 ring-line active:scale-[0.97]"
           >
             <ClockIcon width={18} height={18} />
-            Storico
+            {t.outfit.storico}
           </Link>
         }
       />

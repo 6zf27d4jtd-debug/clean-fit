@@ -7,8 +7,8 @@ export function PageHeader({
   subtitle,
   action,
 }: {
-  title: string;
-  subtitle?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -22,7 +22,7 @@ export function PageHeader({
   );
 }
 
-export function BackLink({ href, label }: { href: string; label: string }) {
+export function BackLink({ href, label }: { href: string; label: ReactNode }) {
   return (
     <Link href={href} className="-ml-2 inline-flex h-11 items-center gap-0.5 pr-3 text-[15px] text-muted">
       <ChevronLeftIcon width={22} height={22} />

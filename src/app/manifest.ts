@@ -4,8 +4,9 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Clean Fit",
     short_name: "Clean Fit",
-    description: "Il tuo armadio, in ordine.",
-    lang: "it",
+    // In inglese: il manifest è uno solo per tutte le lingue (l'app poi segue la lingua del telefono)
+    description: "Your wardrobe, in order.",
+    lang: "en",
     start_url: "/",
     scope: "/",
     display: "standalone",

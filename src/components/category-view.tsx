@@ -6,17 +6,18 @@ import { useUser } from "@/components/auth-provider";
 import { ItemCard } from "@/components/item-card";
 import { BackLink, ItemGridSkeleton, PageHeader } from "@/components/page-header";
 import { useFavoriteToggle, useLaundryToggle } from "@/lib/item-toggles";
-import { countLabel } from "@/lib/format";
 import { usePhotoUrls } from "@/lib/photo-urls";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Category, Item } from "@/lib/types";
+import { useT } from "@/i18n/language";
 
 type ListItem = Pick<Item, "id" | "front_path" | "favorite" | "in_laundry_since">;
 
 export function CategoryView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const userId = useUser()?.id;
+  const t = useT();
   const [category, setCategory] = useState<Category | null>(null);
   const [items, setItems] = useState<ListItem[] | null>(null);
   const [error, setError] = useState<"rete" | "assente" | null>(null);
@@ -47,17 +48,17 @@ export function CategoryView({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <BackLink href="/" label="Armadio" />
-      <PageHeader title={category?.name ?? " "} subtitle={items ? countLabel(items.length) : " "} />
+      <BackLink href="/" label={t.nav.armadio} />
+      <PageHeader title={category?.name ?? " "} subtitle={items ? t.comune.capi(items.length) : " "} />
 
-      {error === "assente" && <p className="text-[15px] text-muted">Questa categoria non esiste più.</p>}
-      {error === "rete" && <p className="text-[15px] text-muted">Impossibile caricare i capi. Controlla la connessione.</p>}
+      {error === "assente" && <p className="text-[15px] text-muted">{t.categoria.nonEsiste}</p>}
+      {error === "rete" && <p className="text-[15px] text-muted">{t.categoria.erroreCapi}</p>}
 
       {items?.length === 0 && (
         <div className="rounded-3xl border border-dashed border-line px-6 py-12 text-center">
-          <p className="text-[15px] text-muted">Ancora nessun capo in questa categoria.</p>
+          <p className="text-[15px] text-muted">{t.categoria.vuota}</p>
           <Link href="/aggiungi" className="mt-3 inline-flex h-11 items-center text-[15px] font-medium underline underline-offset-4">
-            Aggiungi un capo
+            {t.categoria.aggiungiCapo}
           </Link>
         </div>
       )}
@@ -68,7 +69,7 @@ export function CategoryView({ params }: { params: Promise<{ id: string }> }) {
             <li key={item.id}>
               <ItemCard
                 href={`/capo/${item.id}`}
-                label={category?.name ?? "Capo"}
+                label={category?.name ?? t.categoria.capo}
                 photoUrl={urls[item.front_path]}
                 favorite={item.favorite}
                 onToggleFavorite={() => toggleFavorite(item)}
@@ -86,9 +87,10 @@ export function CategoryView({ params }: { params: Promise<{ id: string }> }) {
 }
 
 export function CategoryViewSkeleton() {
+  const t = useT();
   return (
     <>
-      <BackLink href="/" label="Armadio" />
+      <BackLink href="/" label={t.nav.armadio} />
       <PageHeader title=" " subtitle=" " />
       <ItemGridSkeleton />
     </>

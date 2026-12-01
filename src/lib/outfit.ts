@@ -1,5 +1,7 @@
 import type { CategoryRole } from "@/lib/categories";
 import type { ColorInfo } from "@/lib/colors";
+import type { Messages } from "@/i18n/it";
+import { INTL_LOCALES, type Locale } from "@/i18n/locales";
 
 // Regole degli outfit: sopra + sotto + scarpe, capospalla e strato sotto facoltativi.
 // Lo strato è un capo "sopra" di una categoria che si porta sotto (t-shirt, longsleeve), sotto felpe e camicie.
@@ -12,13 +14,6 @@ export const OUTFIT_ROLES: CategoryRole[] = ["capospalla", "sopra", "sotto", "sc
 /** Posti dell'outfit, dall'alto in basso. */
 export const SLOTS: Slot[] = ["capospalla", "sopra", "strato", "sotto", "scarpe"];
 
-export const SLOT_LABELS: Record<Slot, string> = {
-  capospalla: "Capospalla",
-  sopra: "Sopra",
-  strato: "Strato sotto",
-  sotto: "Sotto",
-  scarpe: "Scarpe",
-};
 
 /** Un capo che può entrare in un outfit, con ruolo e gruppi della sua categoria. */
 export type OutfitCandidate = {
@@ -82,12 +77,12 @@ export function localDate(offsetDays = 0) {
 }
 
 /** "Oggi", "Ieri", oppure il giorno per esteso (con l'anno se non è quello in corso). */
-export function dayLabel(wornOn: string, withWeekday = true) {
-  if (wornOn === localDate()) return "Oggi";
-  if (wornOn === localDate(-1)) return "Ieri";
+export function dayLabel(wornOn: string, t: Messages, locale: Locale, withWeekday = true) {
+  if (wornOn === localDate()) return t.comune.oggi;
+  if (wornOn === localDate(-1)) return t.comune.ieri;
   const [year, month, day] = wornOn.split("-").map(Number);
   const date = new Date(year, month - 1, day);
-  const label = date.toLocaleDateString("it-IT", {
+  const label = date.toLocaleDateString(INTL_LOCALES[locale], {
     ...(withWeekday && { weekday: "long" }),
     day: "numeric",
     month: "long",

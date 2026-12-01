@@ -8,10 +8,9 @@ import {
   runAccountDeletion,
   type DeletionStep,
 } from "@/lib/account-deletion";
+import { useT } from "@/i18n/language";
 
 type GateState = "nessuna" | DeletionStep | "errore";
-
-const STEP_TEXT: Record<DeletionStep, string> = { foto: "Elimino le foto…", account: "Elimino l’account…" };
 
 /**
  * Eliminazione dell'account avviata e non finita (connessione caduta, app chiusa, avviata da un altro dispositivo):
@@ -19,6 +18,7 @@ const STEP_TEXT: Record<DeletionStep, string> = { foto: "Elimino le foto…", ac
  * Profilo segnala un'eliminazione interrotta.
  */
 export function DeletionGate({ userId }: { userId: string }) {
+  const t = useT();
   const [state, setState] = useState<GateState>("nessuna");
   const running = useRef(false);
 
@@ -60,28 +60,27 @@ export function DeletionGate({ userId }: { userId: string }) {
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background px-8 text-center"
     >
       <h1 id="eliminazione-titolo" className="text-[22px] font-semibold">
-        Eliminazione dell’account in corso
+        {t.eliminazione.titolo}
       </h1>
       {state === "errore" ? (
         <>
           <p role="alert" className="text-[15px] leading-snug text-muted">
-            L’eliminazione si è interrotta. Controlla la connessione e tocca Riprova: riprende anche da sola alla
-            prossima apertura dell’app.
+            {t.eliminazione.interrotta}
           </p>
           <button
             type="button"
             onClick={resume}
             className="h-13 w-full max-w-xs rounded-2xl bg-foreground text-[17px] font-semibold text-background"
           >
-            Riprova
+            {t.comune.riprova}
           </button>
         </>
       ) : (
         <>
           <p role="status" className="text-[17px]">
-            {STEP_TEXT[state]}
+            {t.eliminazione.passi[state]}
           </p>
-          <p className="text-[14px] text-muted">Non chiudere l’app finché non è finita.</p>
+          <p className="text-[14px] text-muted">{t.eliminazione.nonChiudere}</p>
         </>
       )}
     </div>

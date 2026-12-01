@@ -15,6 +15,8 @@ import { forgetPhotoUrls, usePhotoUrls } from "@/lib/photo-urls";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Category, Grouping, Item } from "@/lib/types";
+import { useLanguage, useT } from "@/i18n/language";
+import { INTL_LOCALES } from "@/i18n/locales";
 
 /** worn: quante volte il capo è stato indossato (outfit nello Storico) e l'ultimo giorno. */
 type Loaded = {
@@ -57,6 +59,9 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const userId = useUser()?.id;
   const router = useRouter();
+  const t = useT();
+  const c = t.capo;
+  const { locale } = useLanguage();
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<"rete" | "assente" | null>(null);
   const [editing, setEditing] = useState<ItemDetailsValue | null>(null);
@@ -120,7 +125,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
     } catch (err) {
       // update_item è una transazione: se fallisce non è cambiato niente
       console.warn("Modifica non salvata", err);
-      setActionError("Modifiche non salvate. Controlla la connessione e riprova.");
+      setActionError(t.categorie.nonSalvata);
       setBusy(null);
       return;
     }
@@ -128,7 +133,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
     // Salvate: se il ricaricamento fallisce si resta sulla pagina, con un avviso (non la schermata di errore)
     const result = await fetchItem(data.item.id);
     if (typeof result === "string") {
-      setActionError("Modifiche salvate, ma la pagina non si è aggiornata. Ricaricala per vederle.");
+      setActionError(c.salvateNonAggiornata);
     } else {
       setData(result);
     }
@@ -136,7 +141,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
   }
 
   async function remove() {
-    if (!item || !window.confirm("Eliminare questo capo? Le foto verranno cancellate e non si potrà annullare.")) return;
+    if (!item || !window.confirm(c.eliminaConferma)) return;
     setBusy("eliminazione");
     setActionError(null);
     try {
@@ -144,7 +149,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
       router.replace(`/categoria/${item.category_id}`);
     } catch (err) {
       console.warn("Capo non eliminato", err);
-      setActionError("Il capo non è stato eliminato. Controlla la connessione e riprova.");
+      setActionError(c.nonEliminato);
       setBusy(null);
     }
   }
@@ -152,9 +157,9 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
   if (error) {
     return (
       <>
-        <BackLink href="/" label="Armadio" />
+        <BackLink href="/" label={t.nav.armadio} />
         <p className="pt-6 text-[15px] text-muted">
-          {error === "assente" ? "Questo capo non esiste più." : "Impossibile caricare il capo. Controlla la connessione."}
+          {error === "assente" ? c.nonEsiste : c.errore}
         </p>
       </>
     );
@@ -163,14 +168,14 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
   if (!data || !item) return <ItemViewSkeleton />;
 
   const photos = [
-    { label: "Fronte", url: urls[item.front_path] },
-    ...(item.back_path ? [{ label: "Retro", url: urls[item.back_path] }] : []),
+    { label: c.fronte, url: urls[item.front_path] },
+    ...(item.back_path ? [{ label: c.retro, url: urls[item.back_path] }] : []),
   ];
   const groupNames = data.groupings.filter((g) => data.groupingIds.includes(g.id)).map((g) => g.name);
 
   return (
     <div className="pb-6">
-      <BackLink href={`/categoria/${item.category_id}`} label={data.category?.name ?? "Armadio"} />
+      <BackLink href={`/categoria/${item.category_id}`} label={data.category?.name ?? t.nav.armadio} />
 
       <div className="relative mt-2">
         <PhotoCarousel photos={photos} />
@@ -191,7 +196,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
               disabled={!!busy}
               className="h-13 rounded-2xl bg-surface-muted text-[16px] font-medium"
             >
-              Annulla
+              {t.comune.annulla}
             </button>
             <button
               type="button"
@@ -199,26 +204,26 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
               disabled={!!busy || !editing.categoryId}
               className="h-13 rounded-2xl bg-foreground text-[16px] font-semibold text-background disabled:opacity-40"
             >
-              {busy === "salvataggio" ? "Salvataggio…" : "Salva"}
+              {busy === "salvataggio" ? t.comune.salvataggio : t.comune.salva}
             </button>
           </div>
         </div>
       ) : (
         <>
           <dl className="mt-6 divide-y divide-line rounded-3xl bg-surface px-5 ring-1 ring-line">
-            <Row label="Categoria">{data.category?.name ?? "—"}</Row>
-            <Row label="Gruppi">{groupNames.length ? groupNames.join(", ") : "—"}</Row>
-            <Row label="Colore">{item.color ?? "—"}</Row>
-            {item.notes && <Row label="Note">{item.notes}</Row>}
+            <Row label={c.categoria}>{data.category?.name ?? t.comune.nessuno}</Row>
+            <Row label={t.nav.gruppi}>{groupNames.length ? groupNames.join(", ") : t.comune.nessuno}</Row>
+            <Row label={c.colore}>{item.color ?? t.comune.nessuno}</Row>
+            {item.notes && <Row label={c.note}>{item.notes}</Row>}
             {data.category && OUTFIT_ROLES.includes(data.category.role) && (
-              <Row label="Indossato">
+              <Row label={c.indossato}>
                 {data.worn.last
-                  ? `${dayLabel(data.worn.last, false)} · ${data.worn.count === 1 ? "1 volta" : `${data.worn.count} volte`}`
-                  : "Mai"}
+                  ? `${dayLabel(data.worn.last, t, locale, false)} · ${c.volte(data.worn.count)}`
+                  : c.mai}
               </Row>
             )}
-            <Row label="Aggiunto">
-              {new Date(item.created_at).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" })}
+            <Row label={c.aggiunto}>
+              {new Date(item.created_at).toLocaleDateString(INTL_LOCALES[locale], { day: "numeric", month: "long", year: "numeric" })}
             </Row>
           </dl>
 
@@ -232,7 +237,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
               <Pop active={!!item.in_laundry_since}>
                 <BasketIcon filled={!!item.in_laundry_since} width={20} height={20} />
               </Pop>
-              {item.in_laundry_since ? "Lavato: togli dal cesto" : "Metti nel cesto"}
+              {item.in_laundry_since ? c.lavato : c.mettiNelCesto}
             </button>
             <button
               type="button"
@@ -247,7 +252,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
               disabled={!!busy}
               className="h-13 w-full rounded-2xl bg-foreground text-[16px] font-semibold text-background"
             >
-              Modifica
+              {t.comune.modifica}
             </button>
             <button
               type="button"
@@ -255,7 +260,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
               disabled={!!busy}
               className="h-13 w-full rounded-2xl text-[16px] font-medium text-muted"
             >
-              {busy === "eliminazione" ? "Eliminazione…" : "Elimina capo"}
+              {busy === "eliminazione" ? c.eliminazione : c.elimina}
             </button>
           </div>
         </>

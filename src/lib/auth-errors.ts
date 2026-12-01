@@ -1,4 +1,5 @@
 import type { AuthError } from "@supabase/supabase-js";
+import type { Messages } from "@/i18n/it";
 
 /**
  * Lunghezza minima delle password nuove: deve coincidere con l'impostazione di Supabase
@@ -6,24 +7,28 @@ import type { AuthError } from "@supabase/supabase-js";
  */
 export const MIN_PASSWORD_LENGTH = 8;
 
-const MESSAGES: Record<string, string> = {
-  invalid_credentials: "Email o password non corretti.",
-  user_already_exists: "Esiste già un account con questa email.",
-  email_exists: "Esiste già un account con questa email.",
-  weak_password: `La password è troppo debole: usa almeno ${MIN_PASSWORD_LENGTH} caratteri.`,
-  email_address_invalid: "L’indirizzo email non è valido.",
-  validation_failed: "Controlla email e password.",
-  email_not_confirmed: "Devi prima confermare l’email: controlla la posta.",
-  over_email_send_rate_limit: "Troppi tentativi: riprova tra qualche minuto.",
-  over_request_rate_limit: "Troppi tentativi: riprova tra qualche minuto.",
-  signup_disabled: "Le registrazioni sono disattivate.",
-  otp_expired: "Codice sbagliato o scaduto. Controlla l’ultima email ricevuta o chiedi un codice nuovo.",
-  same_password: "La password nuova deve essere diversa da quella vecchia.",
-};
+/** Codici di Supabase con un messaggio proprio, uguale al nome della voce nel dizionario (accesso.errori). */
+const SIMPLE_CODES = [
+  "invalid_credentials",
+  "user_already_exists",
+  "email_address_invalid",
+  "validation_failed",
+  "email_not_confirmed",
+  "signup_disabled",
+  "otp_expired",
+  "same_password",
+] as const;
 
-export function authErrorMessage(error: AuthError | Error): string {
+/** Messaggio per un errore di Supabase Auth, nella lingua dell'app (`t` da useT). */
+export function authErrorMessage(error: AuthError | Error, t: Messages): string {
+  const messages = t.accesso.errori;
   const code = "code" in error ? error.code : undefined;
-  if (code && MESSAGES[code]) return MESSAGES[code];
-  if (error.message.toLowerCase().includes("fetch")) return "Connessione assente: riprova quando sei online.";
-  return "Qualcosa è andato storto. Riprova.";
+  if ((SIMPLE_CODES as readonly (string | undefined)[]).includes(code)) {
+    return messages[code as (typeof SIMPLE_CODES)[number]];
+  }
+  if (code === "email_exists") return messages.user_already_exists;
+  if (code === "weak_password") return messages.weak_password(MIN_PASSWORD_LENGTH);
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") return messages.troppiTentativi;
+  if (error.message.toLowerCase().includes("fetch")) return messages.connessione;
+  return messages.generico;
 }

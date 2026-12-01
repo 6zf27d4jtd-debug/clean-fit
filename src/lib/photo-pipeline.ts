@@ -5,20 +5,24 @@ import { removeBackground, type RemovalEvent } from "@/lib/background-removal";
 import { cleanCutout } from "@/lib/cutout-cleanup";
 import { canvasToBlob, compressJpeg, downscale, FULL_CROP, type CropRect } from "@/lib/photo";
 import { retouch } from "@/lib/retouch";
+import type { Messages } from "@/i18n/it";
 
 /** cutout: scontornato trasparente (PNG), base per la gomma; final: foto ritoccata e compressa (JPEG), da salvare. */
 export type ProcessedPhoto = { cutout: Blob; final: Blob };
 
-/** Scontorna, pulisce e ritocca una foto. `onProgress` riceve un testo breve da mostrare all'utente. */
+/** A che punto è lo scontorno; il testo per l'utente lo dà progressLabel. */
+export type PhotoProgress = { step: "download"; detail: string } | { step: "caricamento" | "scontorno" };
+
+/** Scontorna, pulisce e ritocca una foto. `onProgress` riceve i passaggi da mostrare all'utente. */
 export async function processPhoto(
   file: File,
   crop: CropRect = FULL_CROP,
-  onProgress?: (text: string) => void,
+  onProgress?: (progress: PhotoProgress) => void,
 ): Promise<ProcessedPhoto> {
   const photo = await downscale(file, crop);
   const result = await removeBackground(photo, undefined, (event) => {
-    const text = progressText(event);
-    if (text) onProgress?.(text);
+    const progress = toProgress(event);
+    if (progress) onProgress?.(progress);
   });
   cleanCutout(result);
   const cutout = await canvasToBlob(result);
@@ -36,9 +40,17 @@ export async function makeThumbnail(file: File, maxSide = 240) {
   return canvasToBlob(await downscale(file, FULL_CROP, maxSide), "image/jpeg", 0.7);
 }
 
-function progressText(event: RemovalEvent) {
-  if (event.phase === "download" && event.type === "progress") return `Primo avvio: scarico il modello\n${event.detail}`;
-  if (event.phase === "caricamento" && event.type === "start") return "Preparo il modello…";
-  if (event.phase === "scontorno" && event.type === "start") return "Scontorno…";
+function toProgress(event: RemovalEvent): PhotoProgress | undefined {
+  if (event.phase === "download" && event.type === "progress") return { step: "download", detail: event.detail };
+  if (event.phase === "caricamento" && event.type === "start") return { step: "caricamento" };
+  if (event.phase === "scontorno" && event.type === "start") return { step: "scontorno" };
   return undefined;
+}
+
+/** Testo breve per l'utente; senza passaggi ancora arrivati vale "Scontorno…". */
+export function progressLabel(progress: PhotoProgress | undefined, t: Messages) {
+  const f = t.foto;
+  if (progress?.step === "download") return `${f.scaricoModello}\n${progress.detail}`;
+  if (progress?.step === "caricamento") return f.preparoModello;
+  return f.scontorno;
 }

@@ -8,17 +8,18 @@ import { ItemCard } from "@/components/item-card";
 import { BackLink, ItemGridSkeleton, PageHeader } from "@/components/page-header";
 import { useFavoriteToggle, useLaundryToggle } from "@/lib/item-toggles";
 import type { Cover } from "@/lib/covers";
-import { countLabel } from "@/lib/format";
 import { usePhotoUrls } from "@/lib/photo-urls";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Grouping, Item } from "@/lib/types";
+import { useT } from "@/i18n/language";
 
 type ListItem = Pick<Item, "id" | "front_path" | "favorite" | "in_laundry_since">;
 
 export function GroupView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const userId = useUser()?.id;
+  const t = useT();
   const router = useRouter();
   const [group, setGroup] = useState<(Grouping & Cover) | null>(null);
   const [items, setItems] = useState<ListItem[] | null>(null);
@@ -62,10 +63,10 @@ export function GroupView({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <BackLink href="/gruppi" label="Gruppi" />
+      <BackLink href="/gruppi" label={t.nav.gruppi} />
       <PageHeader
         title={group?.name ?? " "}
-        subtitle={items ? countLabel(items.length) : " "}
+        subtitle={items ? t.comune.capi(items.length) : " "}
         action={
           group && (
             <button
@@ -73,18 +74,18 @@ export function GroupView({ params }: { params: Promise<{ id: string }> }) {
               onClick={() => setEditing(true)}
               className="flex h-11 items-center px-1 text-[15px] font-medium text-muted"
             >
-              Modifica
+              {t.comune.modifica}
             </button>
           )
         }
       />
 
-      {error === "assente" && <p className="text-[15px] text-muted">Questo gruppo non esiste più.</p>}
-      {error === "rete" && <p className="text-[15px] text-muted">Impossibile caricare i capi. Controlla la connessione.</p>}
+      {error === "assente" && <p className="text-[15px] text-muted">{t.gruppi.nonEsiste}</p>}
+      {error === "rete" && <p className="text-[15px] text-muted">{t.categoria.erroreCapi}</p>}
 
       {items?.length === 0 && (
         <p className="rounded-3xl border border-dashed border-line px-6 py-10 text-center text-[15px] leading-relaxed text-muted">
-          Nessun capo in questo gruppo. Per aggiungerne uno, apri il capo e scegli “Modifica”.
+          {t.gruppi.vuoto}
         </p>
       )}
 
@@ -94,7 +95,7 @@ export function GroupView({ params }: { params: Promise<{ id: string }> }) {
             <li key={item.id}>
               <ItemCard
                 href={`/capo/${item.id}`}
-                label={group?.name ?? "Capo"}
+                label={group?.name ?? t.categoria.capo}
                 photoUrl={urls[item.front_path]}
                 favorite={item.favorite}
                 onToggleFavorite={() => toggleFavorite(item)}
@@ -125,9 +126,10 @@ export function GroupView({ params }: { params: Promise<{ id: string }> }) {
 }
 
 export function GroupViewSkeleton() {
+  const t = useT();
   return (
     <>
-      <BackLink href="/gruppi" label="Gruppi" />
+      <BackLink href="/gruppi" label={t.nav.gruppi} />
       <PageHeader title=" " subtitle=" " />
       <ItemGridSkeleton />
     </>

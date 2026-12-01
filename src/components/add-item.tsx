@@ -7,23 +7,22 @@ import { CropEditor } from "@/components/crop-editor";
 import { EraserEditor } from "@/components/eraser-editor";
 import { PlusIcon } from "@/components/icons";
 import { EMPTY_DETAILS, ItemDetails, type ItemDetailsValue } from "@/components/item-details";
-import { ITEM_LIMIT_MESSAGE, isItemLimitError, saveItem } from "@/lib/items";
+import { isItemLimitError, MAX_ITEMS, saveItem } from "@/lib/items";
 import type { CropRect } from "@/lib/photo";
-import { finishCutout, processPhoto } from "@/lib/photo-pipeline";
+import { finishCutout, processPhoto, progressLabel, type PhotoProgress } from "@/lib/photo-pipeline";
+import { useT } from "@/i18n/language";
 
 type Side = "fronte" | "retro";
-
-const LABELS: Record<Side, string> = { fronte: "Fronte", retro: "Retro" };
 
 /** Foto scelta e riquadro attorno al capo: bastano per rifare lo scontorno (Riprova, Ritaglia). */
 type Source = { file: File; originalUrl: string; crop: CropRect };
 
 type Photo =
   | { status: "vuota" }
-  | ({ status: "in coda" | "elaborazione"; progress?: string } & Source)
+  | ({ status: "in coda" | "elaborazione"; progress?: PhotoProgress } & Source)
   // cutout: scontornato trasparente (PNG), base per la gomma; final: foto ritoccata e compressa (JPEG), da salvare
   | ({ status: "pronta"; cutout: Blob; final: Blob; finalUrl: string; erased?: boolean } & Source)
-  | ({ status: "errore"; message: string } & Source);
+  | ({ status: "errore" } & Source);
 
 /** Foto aperta nell'editor di ritaglio; `crop` c'è quando si ritaglia di nuovo una foto già scontornata. */
 type Cropping = { side: Side; file: File; originalUrl: string; crop?: CropRect };
@@ -32,6 +31,9 @@ const EMPTY: Photo = { status: "vuota" };
 
 export function AddItem() {
   const userId = useUser()?.id;
+  const t = useT();
+  const a = t.aggiungi;
+  const LABELS: Record<Side, string> = { fronte: t.capo.fronte, retro: t.capo.retro };
   const [photos, setPhotos] = useState<Record<Side, Photo>>({ fronte: EMPTY, retro: EMPTY });
   const [details, setDetails] = useState<ItemDetailsValue>(EMPTY_DETAILS);
   const [saving, setSaving] = useState(false);
@@ -92,7 +94,7 @@ export function AddItem() {
     if (
       photo.status === "pronta" &&
       photo.erased &&
-      !window.confirm("Ritagliando di nuovo, lo scontorno viene rifatto e i ritocchi con la gomma andranno persi. Continuare?")
+      !window.confirm(a.ritagliaDiNuovo)
     )
       return;
     setCropping({ side, file: photo.file, originalUrl: photo.originalUrl, crop: photo.crop });
@@ -128,11 +130,7 @@ export function AddItem() {
         update(side, version, { status: "pronta", cutout, final, finalUrl, ...source });
       } catch (error) {
         console.warn("Scontorno non riuscito", error);
-        update(side, version, {
-          status: "errore",
-          message: "Lo scontorno non è riuscito. Riprova o scegli un'altra foto.",
-          ...source,
-        });
+        update(side, version, { status: "errore", ...source });
       }
     });
   }
@@ -170,13 +168,13 @@ export function AddItem() {
   const back = photos.retro;
   const missing =
     front.status === "vuota"
-      ? "Aggiungi la foto del fronte."
+      ? a.mancaFronte
       : front.status === "errore" || back.status === "errore"
-        ? "Riprova o togli la foto non riuscita."
+        ? a.mancaRiprova
         : front.status !== "pronta" || back.status === "in coda" || back.status === "elaborazione"
-          ? "Attendi la fine dello scontorno."
+          ? a.mancaScontorno
           : !details.categoryId
-            ? "Scegli una categoria."
+            ? a.mancaCategoria
             : null;
 
   async function save() {
@@ -200,7 +198,7 @@ export function AddItem() {
     } catch (error) {
       console.warn("Salvataggio non riuscito", error);
       setSaveError(
-        isItemLimitError(error) ? ITEM_LIMIT_MESSAGE : "Il capo non è stato salvato. Controlla la connessione e riprova.",
+        isItemLimitError(error) ? a.limite(MAX_ITEMS) : a.nonSalvato,
       );
     } finally {
       setSaving(false);
@@ -211,13 +209,13 @@ export function AddItem() {
     <div className="space-y-6 pb-6">
       {saved && (
         <div role="status" className="rounded-3xl bg-foreground px-5 py-4 text-[15px] text-background">
-          <p className="font-semibold">Capo salvato.</p>
+          <p className="font-semibold">{a.salvato}</p>
           <p className="mt-0.5 opacity-80">
-            Aggiungine un altro oppure{" "}
+            {a.altroPrima}
             <Link href="/" className="underline underline-offset-2">
-              vai all’armadio
+              {a.altroLink}
             </Link>
-            .
+            {a.altroDopo}
           </p>
         </div>
       )}
@@ -226,12 +224,11 @@ export function AddItem() {
         href="/aggiungi/importa"
         className="flex h-13 items-center justify-center rounded-2xl border border-dashed border-line text-[16px] font-medium"
       >
-        Importa più capi dalla galleria
+        {a.importa}
       </Link>
 
       <p className="rounded-3xl bg-surface-muted px-5 py-4 text-[15px] leading-relaxed">
-        <span className="font-medium">Consiglio:</span> stendi il capo sul letto o su una superficie con un lenzuolo
-        liscio di un solo colore, diverso dal capo. Tutto il capo deve stare nella foto.
+        <span className="font-medium">{a.consiglio}</span> {a.consiglioTesto}
       </p>
 
       <div className="grid grid-cols-2 gap-3">
@@ -239,7 +236,7 @@ export function AddItem() {
           <PhotoSlot
             key={side}
             label={LABELS[side]}
-            hint={side === "fronte" ? "Obbligatoria" : "Facoltativa"}
+            hint={side === "fronte" ? t.dettagli.obbligatoria : t.dettagli.facoltativa}
             photo={photos[side]}
             onChoose={(file) => openCrop(side, file)}
             onRecrop={() => recrop(side)}
@@ -270,7 +267,7 @@ export function AddItem() {
           disabled={!!missing || saving}
           className="h-13 w-full rounded-2xl bg-foreground text-[16px] font-semibold text-background disabled:opacity-40"
         >
-          {saving ? "Salvataggio…" : "Salva capo"}
+          {saving ? t.comune.salvataggio : a.salvaCapo}
         </button>
         {(saveError ?? missing) && (
           <p role={saveError ? "alert" : undefined} className="text-center text-[14px] text-muted">
@@ -310,6 +307,8 @@ function PhotoSlot({
   onRetry: () => void;
   onRemove: () => void;
 }) {
+  const t = useT();
+  const f = t.foto;
   const inputRef = useRef<HTMLInputElement>(null);
   const working = photo.status === "in coda" || photo.status === "elaborazione";
 
@@ -319,7 +318,7 @@ function PhotoSlot({
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={working}
-        aria-label={photo.status === "vuota" ? `Aggiungi foto ${label.toLowerCase()}` : `Cambia foto ${label.toLowerCase()}`}
+        aria-label={photo.status === "vuota" ? f.aggiungiFoto(label) : f.cambiaFoto(label)}
         className={`relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-3xl ${
           photo.status === "vuota" ? "border border-dashed border-line" : "bg-surface-muted"
         }`}
@@ -327,13 +326,13 @@ function PhotoSlot({
         {photo.status === "vuota" && (
           <span className="flex flex-col items-center gap-2 text-muted">
             <PlusIcon width={28} height={28} />
-            <span className="text-[13px] font-medium">Scatta o scegli</span>
+            <span className="text-[13px] font-medium">{f.scattaOScegli}</span>
           </span>
         )}
 
         {photo.status === "pronta" && (
           // eslint-disable-next-line @next/next/no-img-element -- immagine locale (blob:), non ottimizzabile da next/image
-          <img src={photo.finalUrl} alt={`${label} ritoccato`} className="h-full w-full object-cover" />
+          <img src={photo.finalUrl} alt={f.ritoccato(label)} className="h-full w-full object-cover" />
         )}
 
         {(working || photo.status === "errore") && (
@@ -342,10 +341,10 @@ function PhotoSlot({
             <img src={photo.originalUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
             <span className="relative px-3 text-center text-[13px] leading-snug font-medium whitespace-pre-line">
               {photo.status === "errore"
-                ? "Non riuscito"
+                ? f.nonRiuscito
                 : photo.status === "in coda"
-                  ? "In attesa…"
-                  : (photo.progress ?? "Scontorno…")}
+                  ? f.inAttesa
+                  : progressLabel(photo.progress, t)}
             </span>
           </>
         )}
@@ -369,20 +368,20 @@ function PhotoSlot({
         <span className="block text-[12px] text-muted">{hint}</span>
       </p>
 
-      {photo.status === "errore" && <p className="mt-1 px-1 text-[13px] leading-snug text-muted">{photo.message}</p>}
+      {photo.status === "errore" && <p className="mt-1 px-1 text-[13px] leading-snug text-muted">{f.scontornoNonRiuscito}</p>}
 
       {(photo.status === "pronta" || photo.status === "errore") && (
         <div className="mt-1 grid grid-cols-2">
           {photo.status === "pronta" ? (
             <>
-              <SlotButton onClick={onRecrop}>Ritaglia</SlotButton>
-              <SlotButton onClick={onErase}>Gomma</SlotButton>
+              <SlotButton onClick={onRecrop}>{f.ritaglia}</SlotButton>
+              <SlotButton onClick={onErase}>{f.gomma}</SlotButton>
             </>
           ) : (
-            <SlotButton onClick={onRetry}>Riprova</SlotButton>
+            <SlotButton onClick={onRetry}>{t.comune.riprova}</SlotButton>
           )}
           <SlotButton onClick={onRemove} muted>
-            Togli
+            {f.togli}
           </SlotButton>
         </div>
       )}

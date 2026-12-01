@@ -9,15 +9,16 @@ import { PlusIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { deleteCoverPhoto, type Cover } from "@/lib/covers";
 import { usePhotoUrls } from "@/lib/photo-urls";
-import { countLabel } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Grouping } from "@/lib/types";
+import { useT } from "@/i18n/language";
 
 /** Riga di grouping_summaries(): numero di capi e copertina calcolati dal database. */
 type GroupSummary = Grouping & { item_count: number; cover_path: string | null };
 
 export function GroupList() {
   const userId = useUser()?.id;
+  const t = useT();
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [error, setError] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -38,16 +39,15 @@ export function GroupList() {
 
   return (
     <>
-      <PageHeader title="Gruppi" subtitle="Estiva, sportiva, tutto nero…" />
+      <PageHeader title={t.nav.gruppi} subtitle={t.gruppi.sottotitolo} />
 
       {error ? (
-        <p className="text-[15px] text-muted">Impossibile caricare i gruppi. Controlla la connessione.</p>
+        <p className="text-[15px] text-muted">{t.gruppi.errore}</p>
       ) : (
         <div className="space-y-4 pb-6">
           {groups?.length === 0 && (
             <p className="rounded-3xl border border-dashed border-line px-6 py-10 text-center text-[15px] leading-relaxed text-muted">
-              Ancora nessun gruppo. Creane uno qui sotto, oppure mentre aggiungi o modifichi un capo. Un capo può stare in
-              più gruppi.
+              {t.gruppi.nessuno}
             </p>
           )}
 
@@ -73,7 +73,7 @@ export function GroupList() {
                     </div>
                     <div className="px-1 pt-2.5">
                       <p className="truncate text-[15px] leading-tight font-semibold">{group.name}</p>
-                      <p className="mt-0.5 text-[13px] text-muted">{countLabel(group.item_count)}</p>
+                      <p className="mt-0.5 text-[13px] text-muted">{t.comune.capi(group.item_count)}</p>
                     </div>
                   </Link>
                 ) : (
@@ -90,7 +90,7 @@ export function GroupList() {
             className="flex h-13 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-[16px] font-medium"
           >
             <PlusIcon width={20} height={20} />
-            Nuovo gruppo
+            {t.gruppi.nuovo}
           </button>
         </div>
       )}
@@ -125,6 +125,7 @@ export function GroupSheet({
   onDone: (result: "salvato" | "eliminato") => void;
   onCoverChanged?: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(group?.name ?? "");
   const [editingCover, setEditingCover] = useState(false);
   const [cover, setCoverState] = useState<Cover>({
@@ -146,14 +147,12 @@ export function GroupSheet({
     setPending(false);
     if (!error) return onDone("salvato");
     setMessage(
-      error.code === "23505"
-        ? "Esiste già un gruppo con questo nome."
-        : "Gruppo non salvato. Controlla la connessione e riprova.",
+      error.code === "23505" ? t.gruppi.nomeEsistente : t.gruppi.nonSalvato,
     );
   }
 
   async function remove() {
-    if (!group || !window.confirm(`Eliminare il gruppo “${group.name}”? I capi restano nell’armadio.`)) return;
+    if (!group || !window.confirm(t.gruppi.eliminaConferma(group.name))) return;
     setPending(true);
     setMessage(null);
     // I collegamenti capo–gruppo spariscono a cascata; i capi no
@@ -164,11 +163,11 @@ export function GroupSheet({
       await deleteCoverPhoto(cover.cover_photo_path);
       return onDone("eliminato");
     }
-    setMessage("Gruppo non eliminato. Controlla la connessione e riprova.");
+    setMessage(t.gruppi.nonEliminato);
   }
 
   return (
-    <BottomSheet label={group ? `Modifica ${group.name}` : "Nuovo gruppo"} onClose={onClose}>
+    <BottomSheet label={group ? t.comune.modificaNome(group.name) : t.gruppi.nuovo} onClose={onClose}>
       {editingCover && group ? (
         <CoverEditor
           table="groupings"
@@ -182,32 +181,32 @@ export function GroupSheet({
         />
       ) : (
         <div className="space-y-6">
-          <h2 className="text-[20px] font-semibold">{group ? "Modifica gruppo" : "Nuovo gruppo"}</h2>
+          <h2 className="text-[20px] font-semibold">{group ? t.gruppi.modifica : t.gruppi.nuovo}</h2>
 
           <label className="block">
-            <span className="mb-1.5 block text-[13px] font-medium text-muted">Nome</span>
+            <span className="mb-1.5 block text-[13px] font-medium text-muted">{t.comune.nome}</span>
             <input
               type="text"
               maxLength={40}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="es. estiva"
+              placeholder={t.gruppi.esempio}
               className="h-13 w-full rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground"
             />
           </label>
 
-          {group && <CoverRow label={coverLabel(cover)} onClick={() => setEditingCover(true)} disabled={pending} />}
+          {group && <CoverRow label={coverLabel(cover, t)} onClick={() => setEditingCover(true)} disabled={pending} />}
 
           <div className="grid grid-cols-2 gap-3">
             <SheetButton onClick={onClose} disabled={pending}>
-              Annulla
+              {t.comune.annulla}
             </SheetButton>
             <SheetButton
               onClick={save}
               disabled={pending || !name.trim() || name.trim() === group?.name}
               primary
             >
-              {pending ? "Salvataggio…" : group ? "Salva" : "Crea"}
+              {pending ? t.comune.salvataggio : group ? t.comune.salva : t.comune.crea}
             </SheetButton>
           </div>
 
@@ -218,7 +217,7 @@ export function GroupSheet({
               disabled={pending}
               className="h-11 w-full text-[15px] font-medium text-muted disabled:opacity-40"
             >
-              Elimina gruppo
+              {t.gruppi.elimina}
             </button>
           )}
         </div>

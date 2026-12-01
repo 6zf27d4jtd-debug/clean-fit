@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { FULL_CROP, type CropRect } from "@/lib/photo";
+import { useT } from "@/i18n/language";
 
 /** Lato minimo del riquadro, in frazione della foto. */
 const MIN_SIZE = 0.08;
@@ -31,8 +32,8 @@ export function CropEditor({
   imageUrl,
   label,
   initialCrop = DEFAULT_CROP,
-  title = `Inquadra il capo · ${label}`,
-  hint = "Trascina gli angoli attorno al capo, lasciando fuori letto, gambe e scarpe.",
+  title,
+  hint,
   onCancel,
   onConfirm,
 }: {
@@ -45,6 +46,9 @@ export function CropEditor({
   onCancel: () => void;
   onConfirm: (crop: CropRect) => void;
 }) {
+  const t = useT();
+  title ??= t.ritaglio.titolo(label);
+  hint ??= t.ritaglio.nota;
   const [crop, setCrop] = useState(initialCrop);
   const frameRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -170,21 +174,21 @@ export function CropEditor({
 
       <div className="grid grid-cols-3 gap-2 px-5 pt-2 pb-4">
         <button type="button" onClick={onCancel} className="h-12 rounded-2xl text-[15px] font-medium text-white/80">
-          Annulla
+          {t.comune.annulla}
         </button>
         <button
           type="button"
           onClick={() => setCrop(FULL_CROP)}
           className="h-12 rounded-2xl bg-white/15 text-[15px] font-medium"
         >
-          Tutta la foto
+          {t.ritaglio.tuttaLaFoto}
         </button>
         <button
           type="button"
           onClick={() => onConfirm(crop)}
           className="h-12 rounded-2xl bg-white text-[15px] font-semibold text-black"
         >
-          Fatto
+          {t.comune.fatto}
         </button>
       </div>
     </div>

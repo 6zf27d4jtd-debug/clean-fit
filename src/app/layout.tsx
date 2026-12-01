@@ -15,7 +15,7 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   title: "Clean Fit",
-  description: "Il tuo armadio, in ordine.",
+  description: "Your wardrobe, in order.",
   applicationName: "Clean Fit",
   appleWebApp: {
     capable: true,

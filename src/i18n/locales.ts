@@ -13,6 +13,9 @@ export const FALLBACK_LOCALE: Locale = "en";
 /** Nome di ogni lingua nella lingua stessa: nella scelta non si traduce. */
 export const LANGUAGE_NAMES: Record<Locale, string> = { it: "Italiano", en: "English", es: "Español", de: "Deutsch" };
 
+/** Formato di date e numeri per Intl (inglese britannico: "3 March", come "favourites"). */
+export const INTL_LOCALES: Record<Locale, string> = { it: "it-IT", en: "en-GB", es: "es-ES", de: "de-DE" };
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }

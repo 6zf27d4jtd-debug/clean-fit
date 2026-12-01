@@ -5,6 +5,8 @@ import { useUser } from "@/components/auth-provider";
 import { SheetButton } from "@/components/bottom-sheet";
 import { CropEditor } from "@/components/crop-editor";
 import { ChevronRightIcon } from "@/components/icons";
+import type { Messages } from "@/i18n/it";
+import { useT } from "@/i18n/language";
 import { setCover, uploadCoverPhoto, type Cover, type CoverTable } from "@/lib/covers";
 import type { CropRect } from "@/lib/photo";
 import { usePhotoUrls } from "@/lib/photo-urls";
@@ -13,8 +15,9 @@ import { getSupabase } from "@/lib/supabase/client";
 
 type CoverItem = { id: string; front_path: string };
 
-export function coverLabel(cover: Cover) {
-  return cover.cover_photo_path ? "Foto caricata" : cover.cover_item_id ? "Capo scelto" : "Automatica";
+export function coverLabel(cover: Cover, t: Messages) {
+  const c = t.copertina;
+  return cover.cover_photo_path ? c.fotoCaricata : cover.cover_item_id ? c.capoScelto : c.automatica;
 }
 
 /**
@@ -35,6 +38,8 @@ export function CoverEditor({
   onChanged: (cover: Cover) => void;
 }) {
   const userId = useUser()?.id;
+  const t = useT();
+  const c = t.copertina;
   const [current, setCurrent] = useState(cover);
   const [items, setItems] = useState<CoverItem[] | null>(null);
   const [cropping, setCropping] = useState<{ file: File; url: string } | null>(null);
@@ -52,10 +57,10 @@ export function CoverEditor({
             .select(QUERIES.groupItemPhoto.select)
             .eq("item_groupings.grouping_id", ownerId);
     query.order("created_at", { ascending: false }).then(({ data, error }) => {
-      if (error) return setMessage("Impossibile caricare i capi. Controlla la connessione.");
+      if (error) return setMessage(t.categoria.erroreCapi);
       setItems((data as CoverItem[]).map(({ id, front_path }) => ({ id, front_path })));
     });
-  }, [table, ownerId]);
+  }, [table, ownerId, t]);
 
   // La foto scelta per il ritaglio vive finché il ritaglio è aperto
   useEffect(() => {
@@ -79,7 +84,7 @@ export function CoverEditor({
       onChanged(resolved);
     } catch (error) {
       console.warn("Copertina non salvata", error);
-      setMessage("Copertina non salvata. Controlla la connessione e riprova.");
+      setMessage(c.nonSalvata);
     } finally {
       setPending(false);
     }
@@ -96,12 +101,12 @@ export function CoverEditor({
 
   return (
     <div className="space-y-5">
-      <h2 className="text-[20px] font-semibold">Copertina</h2>
+      <h2 className="text-[20px] font-semibold">{c.titolo}</h2>
 
       <div className="mx-auto aspect-[4/5] w-36 overflow-hidden rounded-2xl bg-surface-muted ring-1 ring-line">
         {previewPath && urls[previewPath] && (
           // eslint-disable-next-line @next/next/no-img-element -- link firmato di Supabase
-          <img key={previewPath} src={urls[previewPath]} alt="Copertina attuale" className="h-full w-full object-cover" />
+          <img key={previewPath} src={urls[previewPath]} alt={c.attuale} className="h-full w-full object-cover" />
         )}
       </div>
 
@@ -115,7 +120,7 @@ export function CoverEditor({
             automatic ? "bg-foreground text-background" : "bg-surface ring-1 ring-line"
           }`}
         >
-          Automatica
+          {c.automatica}
         </button>
         <button
           type="button"
@@ -126,7 +131,7 @@ export function CoverEditor({
             current.cover_photo_path ? "bg-foreground text-background" : "bg-surface ring-1 ring-line"
           }`}
         >
-          {current.cover_photo_path ? "Cambia foto" : "Carica una foto"}
+          {current.cover_photo_path ? c.cambiaFoto : c.caricaFoto}
         </button>
       </div>
       <input
@@ -140,14 +145,14 @@ export function CoverEditor({
           if (file) setCropping({ file, url: URL.createObjectURL(file) });
         }}
       />
-      <p className="-mt-2 text-[13px] text-muted">Automatica: la foto dell’ultimo capo aggiunto.</p>
+      <p className="-mt-2 text-[13px] text-muted">{c.automaticaNota}</p>
 
       <div>
-        <p className="mb-2 text-[15px] font-semibold">Oppure scegli un capo</p>
+        <p className="mb-2 text-[15px] font-semibold">{c.oppureCapo}</p>
         {items === null ? (
           <div className="h-28 animate-pulse rounded-2xl bg-surface-muted" />
         ) : items.length === 0 ? (
-          <p className="text-[14px] text-muted">Ancora nessun capo qui.</p>
+          <p className="text-[14px] text-muted">{c.nessunCapo}</p>
         ) : (
           <ul className="grid grid-cols-4 gap-2">
             {items.map((item) => {
@@ -157,7 +162,7 @@ export function CoverEditor({
                   <button
                     type="button"
                     aria-pressed={selected}
-                    aria-label={selected ? "Capo scelto come copertina" : "Usa questo capo come copertina"}
+                    aria-label={selected ? c.capoSceltoCopertina : c.usaCapo}
                     onClick={() => apply({ cover_item_id: item.id, cover_photo_path: null })}
                     disabled={pending || selected}
                     className={`block aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-muted ${
@@ -183,20 +188,20 @@ export function CoverEditor({
       )}
       {pending && (
         <p role="status" className="text-center text-[14px] text-muted">
-          Salvataggio…
+          {t.comune.salvataggio}
         </p>
       )}
 
       <SheetButton onClick={onBack} disabled={pending}>
-        Fatto
+        {t.comune.fatto}
       </SheetButton>
 
       {cropping && (
         <CropEditor
           imageUrl={cropping.url}
-          label="Copertina"
-          title="Ritaglia la copertina"
-          hint="Trascina gli angoli per scegliere la parte della foto da mostrare."
+          label={c.titolo}
+          title={c.ritaglia}
+          hint={c.ritagliaNota}
           onCancel={() => setCropping(null)}
           onConfirm={confirmCrop}
         />
@@ -207,6 +212,7 @@ export function CoverEditor({
 
 /** Riga "Copertina" nel pannello Modifica di categorie e gruppi: apre CoverEditor. */
 export function CoverRow({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -214,7 +220,7 @@ export function CoverRow({ label, onClick, disabled }: { label: string; onClick:
       disabled={disabled}
       className="flex min-h-13 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-line disabled:opacity-40"
     >
-      <span className="text-[16px] font-medium">Copertina</span>
+      <span className="text-[16px] font-medium">{t.copertina.titolo}</span>
       <span className="flex items-center gap-1 text-[15px] text-muted">
         {label}
         <ChevronRightIcon width={20} height={20} />

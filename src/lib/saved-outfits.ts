@@ -2,6 +2,7 @@ import type { Slot } from "@/lib/outfit";
 import type { OutfitPiece } from "@/lib/outfits";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
+import type { Messages } from "@/i18n/it";
 
 // Outfit salvati (migrazione 0009): si indossano quando si vuole e si raggruppano per occasione.
 // Separati dallo Storico, che resta un diario di cosa si è indossato e quando.
@@ -19,17 +20,12 @@ export type SavedOutfit = {
 };
 
 /** Proposte la prima volta, quando l'utente non ha ancora occasioni. */
-export const OCCASION_SUGGESTIONS = ["Lavoro", "Tempo libero", "Sera", "Sport"];
-
-/** Uguali ai limiti dei trigger della migrazione 0009. */
-export const LIMIT_MESSAGES: Record<string, string> = {
-  limite_outfit: "Hai raggiunto il limite di 300 outfit salvati. Eliminane qualcuno per salvarne altri.",
-  limite_occasioni: "Hai raggiunto il limite di 50 occasioni.",
-};
-
-export function limitMessage(error: unknown) {
+/** Limiti dei trigger della migrazione 0009 (testi in t.salvati: limiteOutfit, limiteOccasioni). */
+export function limitMessage(error: unknown, t: Messages) {
   const hint = (error as { hint?: string } | null)?.hint;
-  return hint ? LIMIT_MESSAGES[hint] : undefined;
+  if (hint === "limite_outfit") return t.salvati.limiteOutfit;
+  if (hint === "limite_occasioni") return t.salvati.limiteOccasioni;
+  return undefined;
 }
 
 export async function fetchOccasions() {

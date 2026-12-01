@@ -2,12 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { useFinishRecovery } from "@/components/auth-provider";
+import { useT } from "@/i18n/language";
 import { authErrorMessage, MIN_PASSWORD_LENGTH } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase/client";
 
 /** Ultimo passo del recupero: la sessione è aperta dal codice dell'email, qui si sceglie la password nuova. */
 export function NewPasswordForm() {
   const finishRecovery = useFinishRecovery();
+  const t = useT();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
@@ -19,7 +21,7 @@ export function NewPasswordForm() {
     setError(null);
     const { error } = await getSupabase().auth.updateUser({ password });
     setPending(false);
-    if (error) return setError(authErrorMessage(error));
+    if (error) return setError(authErrorMessage(error, t));
     // Password salvata: AuthProvider porta alla Home
     finishRecovery();
   }
@@ -27,12 +29,12 @@ export function NewPasswordForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <h1 className="text-[32px] leading-tight font-semibold tracking-tight">Nuova password</h1>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-muted">Scegli la password che userai per accedere.</p>
+        <h1 className="text-[32px] leading-tight font-semibold tracking-tight">{t.nuovaPassword.titolo}</h1>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{t.nuovaPassword.testo}</p>
       </div>
 
       <label className="block">
-        <span className="mb-1.5 block text-[13px] font-medium text-muted">Password nuova</span>
+        <span className="mb-1.5 block text-[13px] font-medium text-muted">{t.nuovaPassword.campo}</span>
         <div className="relative">
           <input
             type={showPassword ? "text" : "password"}
@@ -48,10 +50,10 @@ export function NewPasswordForm() {
             onClick={() => setShowPassword((value) => !value)}
             className="absolute inset-y-0 right-0 px-4 text-[14px] font-medium text-muted"
           >
-            {showPassword ? "Nascondi" : "Mostra"}
+            {showPassword ? t.comune.nascondi : t.comune.mostra}
           </button>
         </div>
-        <span className="mt-1.5 block text-[13px] text-muted">Almeno {MIN_PASSWORD_LENGTH} caratteri.</span>
+        <span className="mt-1.5 block text-[13px] text-muted">{t.nuovaPassword.almeno(MIN_PASSWORD_LENGTH)}</span>
       </label>
 
       {error && (
@@ -65,7 +67,7 @@ export function NewPasswordForm() {
         disabled={pending}
         className="h-13 w-full rounded-2xl bg-foreground text-[17px] font-semibold text-background transition active:scale-[0.98] disabled:opacity-50"
       >
-        {pending ? "Attendi…" : "Salva la password"}
+        {pending ? t.comune.attendi : t.nuovaPassword.salva}
       </button>
       <button
         type="button"
@@ -73,7 +75,7 @@ export function NewPasswordForm() {
         disabled={pending}
         className="h-11 w-full text-[15px] font-medium text-muted disabled:opacity-50"
       >
-        Annulla ed esci
+        {t.nuovaPassword.annullaEdEsci}
       </button>
     </form>
   );

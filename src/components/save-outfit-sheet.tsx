@@ -7,10 +7,10 @@ import {
   createOccasion,
   fetchOccasions,
   limitMessage,
-  OCCASION_SUGGESTIONS,
   saveSavedOutfit,
   type Occasion,
 } from "@/lib/saved-outfits";
+import { useT } from "@/i18n/language";
 
 /**
  * Pannello per salvare un outfit (nuovo, oppure `outfitId` da aggiornare): nome facoltativo e occasioni.
@@ -21,7 +21,7 @@ export function SaveOutfitSheet({
   initialName = "",
   initialOccasionIds = [],
   pieces,
-  title = "Salva outfit",
+  title,
   onClose,
   onSaved,
 }: {
@@ -33,6 +33,9 @@ export function SaveOutfitSheet({
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
+  const t = useT();
+  const s = t.salvati;
+  title ??= t.compositore.salvaOutfit;
   const [name, setName] = useState(initialName);
   const [occasions, setOccasions] = useState<Occasion[] | null>(null);
   const [selected, setSelected] = useState(new Set(initialOccasionIds));
@@ -41,8 +44,8 @@ export function SaveOutfitSheet({
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchOccasions().then(setOccasions, () => setMessage("Impossibile caricare le occasioni."));
-  }, []);
+    fetchOccasions().then(setOccasions, () => setMessage(s.erroreOccasioni));
+  }, [s]);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -69,7 +72,7 @@ export function SaveOutfitSheet({
       setSelected((prev) => new Set(prev).add(occasion.id));
       setNewOccasion("");
     } catch (error) {
-      setMessage(limitMessage(error) ?? "Occasione non creata. Controlla la connessione e riprova.");
+      setMessage(limitMessage(error, t) ?? s.occasioneNonCreata);
     } finally {
       setPending(false);
     }
@@ -83,12 +86,12 @@ export function SaveOutfitSheet({
       onSaved(id);
     } catch (error) {
       console.warn("Outfit non salvato", error);
-      setMessage(limitMessage(error) ?? "Outfit non salvato. Controlla la connessione e riprova.");
+      setMessage(limitMessage(error, t) ?? t.compositore.nonSalvato);
       setPending(false);
     }
   }
 
-  const suggestions = occasions?.length === 0 ? OCCASION_SUGGESTIONS : [];
+  const suggestions = occasions?.length === 0 ? s.suggerimenti : [];
 
   return (
     <BottomSheet label={title} onClose={onClose}>
@@ -96,19 +99,19 @@ export function SaveOutfitSheet({
 
       <label className="block">
         <span className="mb-1.5 block text-[15px] font-semibold">
-          Nome <span className="font-normal text-muted">(facoltativo)</span>
+          {t.comune.nome} <span className="font-normal text-muted">{s.facoltativo}</span>
         </span>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={40}
-          placeholder="Es. Cena con amici"
+          placeholder={s.nomeEsempio}
           className="h-12 w-full rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-foreground"
         />
       </label>
 
       <div className="mt-5">
-        <p className="mb-2 text-[15px] font-semibold">Occasioni</p>
+        <p className="mb-2 text-[15px] font-semibold">{s.occasioni}</p>
         {occasions === null ? (
           <div className="h-11 animate-pulse rounded-full bg-surface-muted" />
         ) : (
@@ -131,7 +134,7 @@ export function SaveOutfitSheet({
             ))}
           </div>
         )}
-        {suggestions.length > 0 && <p className="mt-2 text-[13px] text-muted">Tocca un suggerimento o scrivine una.</p>}
+        {suggestions.length > 0 && <p className="mt-2 text-[13px] text-muted">{s.toccaSuggerimento}</p>}
         <form
           className="mt-3 flex gap-2"
           onSubmit={(event) => {
@@ -143,8 +146,8 @@ export function SaveOutfitSheet({
             value={newOccasion}
             onChange={(event) => setNewOccasion(event.target.value)}
             maxLength={40}
-            placeholder="Nuova occasione"
-            aria-label="Nuova occasione"
+            placeholder={s.nuovaOccasione}
+            aria-label={s.nuovaOccasione}
             className="h-11 min-w-0 flex-1 rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-foreground"
           />
           <button
@@ -152,7 +155,7 @@ export function SaveOutfitSheet({
             disabled={!newOccasion.trim() || pending}
             className="h-11 shrink-0 rounded-2xl bg-surface-muted px-4 text-[15px] font-medium disabled:opacity-40"
           >
-            Aggiungi
+            {t.nav.aggiungi}
           </button>
         </form>
       </div>
@@ -165,10 +168,10 @@ export function SaveOutfitSheet({
 
       <div className="mt-6 space-y-2">
         <SheetButton primary onClick={save} disabled={pending || occasions === null}>
-          {pending ? "Attendi…" : "Salva"}
+          {pending ? t.comune.attendi : t.comune.salva}
         </SheetButton>
         <SheetButton onClick={onClose} disabled={pending}>
-          Annulla
+          {t.comune.annulla}
         </SheetButton>
       </div>
     </BottomSheet>

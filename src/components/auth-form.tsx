@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useLanguage } from "@/i18n/language";
+import { useLanguage, useT } from "@/i18n/language";
 import { authErrorMessage, MIN_PASSWORD_LENGTH } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase/client";
 
@@ -18,6 +18,8 @@ const RESEND_WAIT_MS = 30_000;
 
 export function AuthForm() {
   const { locale } = useLanguage();
+  const t = useT();
+  const a = t.accesso;
   const [step, setStep] = useState<Step>("accedi");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -74,9 +76,9 @@ export function AuthForm() {
           // Account creato ma mai verificato: si manda un codice nuovo e si chiede quello
           await supabase.auth.resend({ type: "signup", email: trimmedEmail });
           blockResend();
-          return go("verifica", "L’account non è ancora verificato: ti abbiamo mandato un codice nuovo.");
+          return go("verifica", a.nonVerificato);
         }
-        if (error) setError(authErrorMessage(error));
+        if (error) setError(authErrorMessage(error, t));
         // Se l'accesso riesce, AuthProvider porta alla Home.
         return;
       }
@@ -91,7 +93,7 @@ export function AuthForm() {
         });
         if (error) {
           return setError(
-            isInviteRejected(error) ? "Codice d’invito non valido, scaduto o già usato." : authErrorMessage(error),
+            isInviteRejected(error) ? a.invitoNonValido : authErrorMessage(error, t),
           );
         }
         // Con la verifica attiva non c'è ancora una sessione: serve il codice arrivato per email
@@ -104,7 +106,7 @@ export function AuthForm() {
 
       if (step === "verifica") {
         const { error } = await supabase.auth.verifyOtp({ email: trimmedEmail, token: code.trim(), type: "email" });
-        if (error) setError(authErrorMessage(error));
+        if (error) setError(authErrorMessage(error, t));
         // Codice giusto: la sessione si apre e AuthProvider porta alla Home
         return;
       }
@@ -112,14 +114,14 @@ export function AuthForm() {
       if (step === "recupero") {
         const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail);
         // Stessa risposta che l'account esista o no: nessuno deve poter scoprire chi è registrato
-        if (error && isUserFacing(error)) return setError(authErrorMessage(error));
+        if (error && isUserFacing(error)) return setError(authErrorMessage(error, t));
         blockResend();
         return go("recupero-codice");
       }
 
       // recupero-codice: il codice giusto apre una sessione di recupero; AuthProvider porta alla pagina "Nuova password"
       const { error } = await supabase.auth.verifyOtp({ email: trimmedEmail, token: code.trim(), type: "recovery" });
-      if (error) setError(authErrorMessage(error));
+      if (error) setError(authErrorMessage(error, t));
     });
   }
 
@@ -130,9 +132,9 @@ export function AuthForm() {
         step === "verifica"
           ? await supabase.auth.resend({ type: "signup", email: trimmedEmail })
           : await supabase.auth.resetPasswordForEmail(trimmedEmail);
-      if (error && isUserFacing(error)) return setError(authErrorMessage(error));
+      if (error && isUserFacing(error)) return setError(authErrorMessage(error, t));
       blockResend();
-      setNotice("Codice inviato di nuovo. Usa quello dell’ultima email.");
+      setNotice(a.codiceRimandato);
     });
   }
 
@@ -153,33 +155,33 @@ export function AuthForm() {
                 step === value ? "bg-surface text-foreground shadow-sm" : "text-muted"
               }`}
             >
-              {value === "accedi" ? "Accedi" : "Registrati"}
+              {value === "accedi" ? a.accedi : a.registrati}
             </button>
           ))}
         </div>
       )}
 
       {step === "recupero" && (
-        <StepIntro title="Password dimenticata">
-          Scrivi l’email del tuo account: ti mandiamo un codice per sceglierne una nuova.
-        </StepIntro>
+        <StepIntro title={a.passwordDimenticataTitolo}>{a.recuperoTesto}</StepIntro>
       )}
       {step === "verifica" && (
-        <StepIntro title="Controlla la posta">
-          Abbiamo mandato un codice a <span className="font-medium text-foreground">{trimmedEmail}</span>. Scrivilo qui
-          per attivare l’account. Se non lo trovi, guarda anche nello spam.
+        <StepIntro title={a.controllaPosta}>
+          {a.verificaPrima}
+          <span className="font-medium text-foreground">{trimmedEmail}</span>
+          {a.verificaDopo}
         </StepIntro>
       )}
       {step === "recupero-codice" && (
-        <StepIntro title="Controlla la posta">
-          Se c’è un account con <span className="font-medium text-foreground">{trimmedEmail}</span>, ti abbiamo mandato
-          un codice. Scrivilo qui, poi scegli la password nuova. Se non lo trovi, guarda anche nello spam.
+        <StepIntro title={a.controllaPosta}>
+          {a.recuperoCodicePrima}
+          <span className="font-medium text-foreground">{trimmedEmail}</span>
+          {a.recuperoCodiceDopo}
         </StepIntro>
       )}
 
       {!codeStep && (
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-muted">Email</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-muted">{a.email}</span>
           <input
             type="email"
             required
@@ -195,7 +197,7 @@ export function AuthForm() {
 
       {(step === "accedi" || step === "registrati") && (
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-muted">Password</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-muted">{a.password}</span>
           <div className="relative">
             <input
               type={showPassword ? "text" : "password"}
@@ -212,18 +214,18 @@ export function AuthForm() {
               onClick={() => setShowPassword((value) => !value)}
               className="absolute inset-y-0 right-0 px-4 text-[14px] font-medium text-muted"
             >
-              {showPassword ? "Nascondi" : "Mostra"}
+              {showPassword ? t.comune.nascondi : t.comune.mostra}
             </button>
           </div>
           {step === "registrati" && (
-            <span className="mt-1.5 block text-[13px] text-muted">Almeno {MIN_PASSWORD_LENGTH} caratteri.</span>
+            <span className="mt-1.5 block text-[13px] text-muted">{t.nuovaPassword.almeno(MIN_PASSWORD_LENGTH)}</span>
           )}
         </label>
       )}
 
       {step === "registrati" && (
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-muted">Codice d’invito</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-muted">{a.codiceInvito}</span>
           <input
             type="text"
             required
@@ -236,13 +238,13 @@ export function AuthForm() {
             onChange={(event) => setInviteCode(event.target.value)}
             className="h-13 w-full rounded-2xl bg-surface px-4 font-mono text-[16px] tracking-wider uppercase ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground"
           />
-          <span className="mt-1.5 block text-[13px] text-muted">Clean Fit è su invito: chiedilo a chi ti ha mandato il link.</span>
+          <span className="mt-1.5 block text-[13px] text-muted">{a.suInvito}</span>
         </label>
       )}
 
       {codeStep && (
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-muted">Codice</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-muted">{a.codice}</span>
           <input
             type="text"
             required
@@ -274,42 +276,42 @@ export function AuthForm() {
         className="h-13 w-full rounded-2xl bg-foreground text-[17px] font-semibold text-background transition active:scale-[0.98] disabled:opacity-50"
       >
         {pending
-          ? "Attendi…"
+          ? t.comune.attendi
           : {
-              accedi: "Accedi",
-              registrati: "Crea account",
-              verifica: "Verifica",
-              recupero: "Mandami il codice",
-              "recupero-codice": "Continua",
+              accedi: a.accedi,
+              registrati: a.creaAccount,
+              verifica: a.verifica,
+              recupero: a.mandamiCodice,
+              "recupero-codice": a.continua,
             }[step]}
       </button>
 
       {step === "registrati" && (
         <p className="px-1 text-center text-[13px] leading-snug text-muted">
-          Creando l’account confermi di aver letto{" "}
+          {a.privacyPrima}
           <Link
             href={inviteCode.trim() ? `/privacy?invito=${encodeURIComponent(inviteCode.trim())}` : "/privacy"}
             className="font-medium text-foreground underline underline-offset-2"
           >
-            come trattiamo i tuoi dati
+            {a.privacyLink}
           </Link>
-          .
+          {a.privacyDopo}
         </p>
       )}
 
       {step === "accedi" && (
         <LinkButton onClick={() => go("recupero")} disabled={pending}>
-          Password dimenticata?
+          {a.passwordDimenticata}
         </LinkButton>
       )}
       {codeStep && (
         <LinkButton onClick={resend} disabled={pending || resendBlocked}>
-          {resendBlocked ? "Codice inviato: attendi qualche secondo per rimandarlo" : "Rimanda il codice"}
+          {resendBlocked ? a.attendiRimandare : a.rimandaCodice}
         </LinkButton>
       )}
       {step !== "accedi" && step !== "registrati" && (
         <LinkButton onClick={() => go("accedi")} disabled={pending}>
-          Torna all’accesso
+          {a.tornaAccesso}
         </LinkButton>
       )}
     </form>

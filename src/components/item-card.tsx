@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { BasketIcon, HeartIcon } from "@/components/icons";
 import { Pop } from "@/components/pop";
+import { useT } from "@/i18n/language";
 
 /**
  * Foto di un capo (3:4, fondo avorio già nella foto) con il cuoricino dei preferiti e, se richiesto,
@@ -60,11 +61,12 @@ export function FavoriteButton({
   onToggle: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       aria-pressed={favorite}
-      aria-label={favorite ? "Togli dai preferiti" : "Aggiungi ai preferiti"}
+      aria-label={favorite ? t.capo.togliPreferiti : t.capo.aggiungiPreferiti}
       onClick={(event) => {
         // Le schede possono stare dentro un link: il cuoricino non deve aprire il capo
         event.preventDefault();
@@ -85,11 +87,12 @@ export function FavoriteButton({
 
 /** Etichetta sulle foto dei capi nel cesto; come il cuore, resta chiara anche nel tema scuro (fondo avorio). */
 export function LaundryLabel({ className = "" }: { className?: string }) {
+  const t = useT();
   return (
     <span
       className={`rounded-full bg-white/85 px-2 py-0.5 text-[11px] font-medium text-neutral-900 backdrop-blur-sm ${className}`}
     >
-      Da lavare
+      {t.capo.daLavare}
     </span>
   );
 }
@@ -103,11 +106,12 @@ export function LaundryButton({
   onToggle: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       aria-pressed={inLaundry}
-      aria-label={inLaundry ? "Togli dal cesto: lavato" : "Metti nel cesto"}
+      aria-label={inLaundry ? t.capo.togliDalCesto : t.capo.mettiNelCesto}
       onClick={(event) => {
         // Le schede stanno dentro un link: il pulsante non deve aprire il capo
         event.preventDefault();

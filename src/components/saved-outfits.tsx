@@ -6,7 +6,7 @@ import { useUser } from "@/components/auth-provider";
 import { BottomSheet, SheetButton } from "@/components/bottom-sheet";
 import { LaundryPrompt, type WornPiece } from "@/components/laundry-prompt";
 import { OccasionChip, SaveOutfitSheet } from "@/components/save-outfit-sheet";
-import { localDate, SLOT_LABELS, SLOTS } from "@/lib/outfit";
+import { localDate, SLOTS } from "@/lib/outfit";
 import { saveOutfit } from "@/lib/outfits";
 import { usePhotoUrls } from "@/lib/photo-urls";
 import { QUERIES } from "@/lib/queries";
@@ -21,6 +21,9 @@ import {
   type SavedPiece,
 } from "@/lib/saved-outfits";
 import { getSupabase } from "@/lib/supabase/client";
+import type { Messages } from "@/i18n/it";
+import { useLanguage, useT } from "@/i18n/language";
+import { INTL_LOCALES, type Locale } from "@/i18n/locales";
 
 type Piece = SavedPiece & { item: NonNullable<SavedPiece["item"]> };
 
@@ -31,17 +34,20 @@ function pieces(outfit: SavedOutfit) {
     .sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
 }
 
-const savedDay = (iso: string) => new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "long" });
-
 /** Nome dell'outfit; senza nome, le occasioni; senza occasioni, la data. */
-function outfitTitle(outfit: SavedOutfit, occasionNames: Map<string, string>) {
+function outfitTitle(outfit: SavedOutfit, occasionNames: Map<string, string>, t: Messages, locale: Locale) {
   if (outfit.name) return outfit.name;
   const names = outfit.saved_outfit_occasions.flatMap((link) => occasionNames.get(link.occasion_id) ?? []);
-  return names.length ? names.join(" · ") : `Outfit del ${savedDay(outfit.created_at)}`;
+  if (names.length) return names.join(" · ");
+  const day = new Date(outfit.created_at).toLocaleDateString(INTL_LOCALES[locale], { day: "numeric", month: "long" });
+  return t.salvati.outfitDel(day);
 }
 
 export function SavedOutfits() {
   const userId = useUser()?.id;
+  const t = useT();
+  const s = t.salvati;
+  const { locale } = useLanguage();
   const [outfits, setOutfits] = useState<SavedOutfit[] | null>(null);
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [error, setError] = useState(false);
@@ -82,7 +88,7 @@ export function SavedOutfits() {
     outfits?.filter((outfit) => !filter || outfit.saved_outfit_occasions.some((link) => link.occasion_id === filter)) ??
     [];
 
-  if (error) return <p className="text-[15px] text-muted">Impossibile caricare gli outfit. Controlla la connessione.</p>;
+  if (error) return <p className="text-[15px] text-muted">{s.errore}</p>;
 
   if (!outfits) {
     return (
@@ -97,11 +103,11 @@ export function SavedOutfits() {
   if (!outfits.length) {
     return (
       <p className="rounded-3xl border border-dashed border-line px-6 py-10 text-center text-[15px] leading-relaxed text-muted">
-        Ancora nessun outfit salvato. In{" "}
+        {s.nessunoPrima}
         <Link href="/outfit" className="font-medium text-foreground underline underline-offset-2">
-          Proponi
-        </Link>{" "}
-        componi un outfit e premi “Salva”.
+          {t.outfit.proponi}
+        </Link>
+        {s.nessunoDopo}
       </p>
     );
   }
@@ -110,7 +116,7 @@ export function SavedOutfits() {
     <div className="space-y-5 pb-6">
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
         <OccasionChip selected={!filter} onClick={() => setFilter(null)}>
-          Tutti
+          {t.compositore.tutti}
         </OccasionChip>
         {occasions.map((occasion) => (
           <OccasionChip key={occasion.id} selected={filter === occasion.id} onClick={() => setFilter(occasion.id)}>
@@ -123,13 +129,13 @@ export function SavedOutfits() {
             onClick={() => setManaging(true)}
             className="h-11 shrink-0 rounded-full px-4 text-[15px] font-medium text-muted"
           >
-            Modifica
+            {t.comune.modifica}
           </button>
         )}
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-[15px] text-muted">Nessun outfit per questa occasione.</p>
+        <p className="text-[15px] text-muted">{s.nessunoOccasione}</p>
       ) : (
         <ul className="space-y-3">
           {visible.map((outfit) => {
@@ -144,10 +150,10 @@ export function SavedOutfits() {
                   className="w-full rounded-3xl bg-surface p-3 text-left ring-1 ring-line transition-transform active:scale-[0.99]"
                 >
                   <span className="mb-2 flex items-baseline justify-between gap-3 px-1">
-                    <span className="truncate text-[16px] font-semibold">{outfitTitle(outfit, occasionNames)}</span>
+                    <span className="truncate text-[16px] font-semibold">{outfitTitle(outfit, occasionNames, t, locale)}</span>
                     {(!complete || inLaundry > 0) && (
                       <span className="shrink-0 text-[13px] text-muted">
-                        {!complete ? "Incompleto" : inLaundry === 1 ? "1 capo da lavare" : `${inLaundry} capi da lavare`}
+                        {!complete ? s.incompleto : s.daLavare(inLaundry)}
                       </span>
                     )}
                   </span>
@@ -180,7 +186,7 @@ export function SavedOutfits() {
       {open && (
         <SavedOutfitSheet
           outfit={open}
-          title={outfitTitle(open, occasionNames)}
+          title={outfitTitle(open, occasionNames, t, locale)}
           urls={urls}
           onClose={() => setOpen(null)}
           onWorn={() => {
@@ -203,7 +209,7 @@ export function SavedOutfits() {
       {editingMeta && (
         <SaveOutfitSheet
           outfitId={editingMeta.id}
-          title="Nome e occasioni"
+          title={s.nomeEOccasioni}
           initialName={editingMeta.name ?? ""}
           initialOccasionIds={editingMeta.saved_outfit_occasions.map((link) => link.occasion_id)}
           pieces={pieces(editingMeta).map((piece) => ({ slot: piece.slot, itemId: piece.item.id }))}
@@ -251,6 +257,8 @@ function SavedOutfitSheet({
   onEditMeta: () => void;
   onDeleted: () => void;
 }) {
+  const t = useT();
+  const s = t.salvati;
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const list = pieces(outfit);
@@ -267,13 +275,13 @@ function SavedOutfitSheet({
       onWorn();
     } catch (error) {
       console.warn("Outfit non salvato", error);
-      setMessage("Outfit non salvato nello Storico. Controlla la connessione e riprova.");
+      setMessage(s.nonSalvatoStorico);
       setPending(false);
     }
   }
 
   async function remove() {
-    if (!window.confirm("Eliminare questo outfit salvato? I capi restano nell’armadio e lo Storico non cambia.")) return;
+    if (!window.confirm(s.eliminaConferma)) return;
     setPending(true);
     setMessage(null);
     try {
@@ -281,7 +289,7 @@ function SavedOutfitSheet({
       onDeleted();
     } catch (error) {
       console.warn("Outfit non eliminato", error);
-      setMessage("Outfit non eliminato. Controlla la connessione e riprova.");
+      setMessage(s.nonEliminato);
       setPending(false);
     }
   }
@@ -302,37 +310,37 @@ function SavedOutfitSheet({
                   )}
                   {piece.item.in_laundry_since && (
                     <span className="absolute inset-x-2 bottom-2 rounded-full bg-background/90 px-2 py-1 text-center text-[12px] font-medium">
-                      Da lavare
+                      {t.capo.daLavare}
                     </span>
                   )}
                 </span>
-                <span className="mt-1.5 block px-1 text-[13px] text-muted">{SLOT_LABELS[piece.slot]}</span>
+                <span className="mt-1.5 block px-1 text-[13px] text-muted">{t.posti[piece.slot]}</span>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-[15px] text-muted">I capi di questo outfit sono stati eliminati.</p>
+        <p className="text-[15px] text-muted">{s.capiEliminati}</p>
       )}
 
       {!complete && (
         <p className="mt-4 text-[14px] text-muted">
-          Mancano capi eliminati dall’armadio: con “Modifica” puoi sceglierne altri.
+          {s.mancano}
         </p>
       )}
 
       <div className="mt-6 space-y-2">
         <SheetButton onClick={wear} disabled={pending || !complete} primary>
-          {pending ? "Attendi…" : "Lo indosso oggi"}
+          {pending ? t.comune.attendi : t.compositore.indossoOggi}
         </SheetButton>
         <Link
           href={`/outfit/salvati/${outfit.id}`}
           className="flex h-13 w-full items-center justify-center rounded-2xl bg-surface-muted text-[16px] font-medium"
         >
-          Modifica
+          {t.comune.modifica}
         </Link>
         <SheetButton onClick={onEditMeta} disabled={pending || !complete}>
-          Nome e occasioni
+          {s.nomeEOccasioni}
         </SheetButton>
         <button
           type="button"
@@ -340,7 +348,7 @@ function SavedOutfitSheet({
           disabled={pending}
           className="h-11 w-full text-[15px] font-medium text-muted disabled:opacity-40"
         >
-          Elimina outfit
+          {s.eliminaOutfit}
         </button>
       </div>
 
@@ -355,6 +363,8 @@ function SavedOutfitSheet({
 
 /** Rinomina ed elimina le occasioni; gli outfit restano. */
 function OccasionsSheet({ occasions, onClose }: { occasions: Occasion[]; onClose: () => void }) {
+  const t = useT();
+  const s = t.salvati;
   const initialNames = () => Object.fromEntries(occasions.map((occasion) => [occasion.id, occasion.name]));
   // names: quello che c'è nei campi; savedNames: quello che c'è nel database
   const [names, setNames] = useState(initialNames);
@@ -374,29 +384,29 @@ function OccasionsSheet({ occasions, onClose }: { occasions: Occasion[]; onClose
     } catch (error) {
       setMessage(
         (error as { code?: string }).code === "23505"
-          ? "Esiste già un’occasione con questo nome."
-          : "Occasione non rinominata. Controlla la connessione e riprova.",
+          ? s.occasioneEsistente
+          : s.occasioneNonRinominata,
       );
     }
     setPending(null);
   }
 
   async function remove(occasion: Occasion) {
-    if (!window.confirm(`Eliminare l’occasione “${savedNames[occasion.id]}”? Gli outfit restano tra i Salvati.`)) return;
+    if (!window.confirm(s.eliminaOccasioneConferma(savedNames[occasion.id]))) return;
     setPending(occasion.id);
     setMessage(null);
     try {
       await deleteOccasion(occasion.id);
       setDeleted((prev) => new Set(prev).add(occasion.id));
     } catch {
-      setMessage("Occasione non eliminata. Controlla la connessione e riprova.");
+      setMessage(s.occasioneNonEliminata);
     }
     setPending(null);
   }
 
   return (
-    <BottomSheet label="Occasioni" onClose={onClose}>
-      <h2 className="mb-4 text-[20px] font-semibold">Occasioni</h2>
+    <BottomSheet label={s.occasioni} onClose={onClose}>
+      <h2 className="mb-4 text-[20px] font-semibold">{s.occasioni}</h2>
       <ul className="space-y-2">
         {occasions
           .filter((occasion) => !deleted.has(occasion.id))
@@ -408,7 +418,7 @@ function OccasionsSheet({ occasions, onClose }: { occasions: Occasion[]; onClose
                   value={names[occasion.id]}
                   onChange={(event) => setNames((prev) => ({ ...prev, [occasion.id]: event.target.value }))}
                   maxLength={40}
-                  aria-label={`Nome dell’occasione ${savedNames[occasion.id]}`}
+                  aria-label={s.nomeOccasione(savedNames[occasion.id])}
                   className="h-11 min-w-0 flex-1 rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-foreground"
                 />
                 {changed ? (
@@ -418,7 +428,7 @@ function OccasionsSheet({ occasions, onClose }: { occasions: Occasion[]; onClose
                     disabled={pending !== null}
                     className="h-11 shrink-0 rounded-2xl bg-foreground px-4 text-[15px] font-medium text-background disabled:opacity-40"
                   >
-                    Salva
+                    {t.comune.salva}
                   </button>
                 ) : (
                   <button
@@ -427,7 +437,7 @@ function OccasionsSheet({ occasions, onClose }: { occasions: Occasion[]; onClose
                     disabled={pending !== null}
                     className="h-11 shrink-0 rounded-2xl px-3 text-[15px] font-medium text-muted ring-1 ring-line disabled:opacity-40"
                   >
-                    Elimina
+                    {t.comune.elimina}
                   </button>
                 )}
               </li>
@@ -441,7 +451,7 @@ function OccasionsSheet({ occasions, onClose }: { occasions: Occasion[]; onClose
       )}
       <div className="mt-6">
         <SheetButton onClick={onClose} disabled={pending !== null}>
-          Fatto
+          {t.comune.fatto}
         </SheetButton>
       </div>
     </BottomSheet>

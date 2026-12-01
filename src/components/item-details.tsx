@@ -6,11 +6,13 @@ import { PlusIcon } from "@/components/icons";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Category, Grouping } from "@/lib/types";
+import { useT } from "@/i18n/language";
 
 export type ItemDetailsValue = { categoryId: string | null; groupingIds: string[]; color: string; notes: string };
 
 export const EMPTY_DETAILS: ItemDetailsValue = { categoryId: null, groupingIds: [], color: "", notes: "" };
 
+// Suggerimenti ancora in italiano: si traducono con il riconoscimento dei colori (lingue, fase 4)
 const COLOR_SUGGESTIONS = ["Nero", "Bianco", "Grigio", "Blu", "Blu scuro", "Beige", "Panna", "Marrone", "Verde", "Rosso"];
 
 /** Categorie e gruppi dell'utente; `addGrouping` aggiunge all'elenco un gruppo appena creato. */
@@ -67,6 +69,8 @@ export function ItemDetails({
   lists?: WardrobeLists;
   bulk?: boolean;
 }) {
+  const t = useT();
+  const d = t.dettagli;
   const own = useWardrobeLists(!lists);
   const { categories, groupings, loadError, addGrouping } = lists ?? own;
 
@@ -78,14 +82,14 @@ export function ItemDetails({
   }
 
   if (loadError) {
-    return <p className="text-[15px] text-muted">Impossibile caricare categorie e gruppi. Controlla la connessione.</p>;
+    return <p className="text-[15px] text-muted">{d.errore}</p>;
   }
 
   return (
     // min-w-0: un <fieldset> per regola del browser non si stringe sotto la larghezza del contenuto; senza,
     // la fila dei colori (che scorre di lato) lo allarga e con lui tutta la pagina
     <fieldset disabled={disabled} className="min-w-0 space-y-6">
-      <Field label="Categoria" hint={bulk ? "Facoltativa" : "Obbligatoria"}>
+      <Field label={t.capo.categoria} hint={bulk ? d.facoltativa : d.obbligatoria}>
         <Chips loading={!categories}>
           {categories?.map((category) => (
             <Chip
@@ -102,7 +106,7 @@ export function ItemDetails({
         </Chips>
       </Field>
 
-      <Field label="Gruppi" hint={bulk ? "Si aggiungono a quelli già scelti" : "Facoltativi, anche più di uno"}>
+      <Field label={t.nav.gruppi} hint={bulk ? d.gruppiBulk : d.gruppiNota}>
         <Chips loading={!groupings}>
           {groupings?.map((grouping) => (
             <Chip
@@ -127,13 +131,13 @@ export function ItemDetails({
 
       {!bulk && (
         <>
-          <Field label="Colore" hint="Facoltativo">
+          <Field label={t.capo.colore} hint={d.facoltativo}>
             <input
               type="text"
               maxLength={40}
               value={value.color}
               onChange={(event) => onChange({ ...value, color: event.target.value })}
-              placeholder="es. blu navy"
+              placeholder={d.coloreEsempio}
               className="h-13 w-full rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground"
             />
             <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
@@ -149,13 +153,13 @@ export function ItemDetails({
             </div>
           </Field>
 
-          <Field label="Note" hint="Facoltative">
+          <Field label={t.capo.note} hint={d.facoltative}>
             <textarea
               maxLength={500}
               rows={3}
               value={value.notes}
               onChange={(event) => onChange({ ...value, notes: event.target.value })}
-              placeholder="es. taglia M, comprata a Milano"
+              placeholder={d.noteEsempio}
               className="w-full resize-none rounded-2xl bg-surface px-4 py-3 text-[16px] ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground"
             />
           </Field>
@@ -167,6 +171,7 @@ export function ItemDetails({
 
 /** Crea un gruppo nuovo senza lasciare la pagina; il gruppo viene subito selezionato. */
 function NewGrouping({ position, onCreated }: { position: number; onCreated: (grouping: Grouping) => void }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [pending, setPending] = useState(false);
@@ -185,7 +190,7 @@ function NewGrouping({ position, onCreated }: { position: number; onCreated: (gr
       .single();
     setPending(false);
     if (error) {
-      setError(error.code === "23505" ? "Esiste già un gruppo con questo nome." : "Gruppo non creato. Riprova.");
+      setError(error.code === "23505" ? t.gruppi.nomeEsistente : t.dettagli.gruppoNonCreato);
       return;
     }
     onCreated(data as Grouping);
@@ -201,7 +206,7 @@ function NewGrouping({ position, onCreated }: { position: number; onCreated: (gr
         className="flex h-11 items-center gap-1 rounded-full border border-dashed border-line px-4 text-[15px] text-muted"
       >
         <PlusIcon width={18} height={18} />
-        Nuovo
+        {t.dettagli.nuovo}
       </button>
     );
   }
@@ -220,7 +225,7 @@ function NewGrouping({ position, onCreated }: { position: number; onCreated: (gr
             if (event.key === "Enter") create(event);
           }}
           enterKeyHint="done"
-          placeholder="es. estiva"
+          placeholder={t.gruppi.esempio}
           className="h-11 min-w-0 flex-1 rounded-full bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground"
         />
         <button
@@ -229,7 +234,7 @@ function NewGrouping({ position, onCreated }: { position: number; onCreated: (gr
           disabled={pending || !name.trim()}
           className="h-11 rounded-full bg-foreground px-4 text-[15px] font-medium text-background disabled:opacity-40"
         >
-          Crea
+          {t.comune.crea}
         </button>
         <button
           type="button"
@@ -240,7 +245,7 @@ function NewGrouping({ position, onCreated }: { position: number; onCreated: (gr
           }}
           className="h-11 px-2 text-[15px] text-muted"
         >
-          Annulla
+          {t.comune.annulla}
         </button>
       </div>
       {error && <p className="mt-1.5 px-1 text-[13px] text-muted">{error}</p>}

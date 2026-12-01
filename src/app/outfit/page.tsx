@@ -4,7 +4,7 @@ import { OutfitHeader } from "@/components/outfit-tabs";
 export default function OutfitPage() {
   return (
     <>
-      <OutfitHeader subtitle="Proposte per oggi" />
+      <OutfitHeader page="proponi" />
       <OutfitBuilder />
     </>
   );

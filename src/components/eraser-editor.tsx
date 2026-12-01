@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { canvasToBlob } from "@/lib/photo";
+import { useT } from "@/i18n/language";
 
 /** Diametro del pennello in pixel dello schermo: resta uguale qualunque sia la risoluzione della foto. */
 const BRUSHES = [
-  { label: "Piccola", size: 14 },
-  { label: "Media", size: 32 },
-  { label: "Grande", size: 60 },
-];
+  { label: "piccola", size: 14 },
+  { label: "media", size: 32 },
+  { label: "grande", size: 60 },
+] as const;
 
 /** Un tratto in pixel della foto. L'annulla ridisegna i tratti rimasti: niente copie dell'immagine in memoria. */
 type Stroke = { width: number; points: { x: number; y: number }[] };
@@ -25,12 +26,14 @@ export function EraserEditor({
   onCancel: () => void;
   onConfirm: (result: Blob) => void;
 }) {
+  const t = useT();
+  const g = t.gomma;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const original = useRef<ImageBitmap | null>(null);
   const strokes = useRef<Stroke[]>([]);
   const active = useRef<{ pointerId: number; stroke: Stroke } | null>(null);
   const [strokeCount, setStrokeCount] = useState(0);
-  const [brush, setBrush] = useState(BRUSHES[1].size);
+  const [brush, setBrush] = useState<number>(BRUSHES[1].size);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -134,26 +137,26 @@ export function EraserEditor({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Gomma · ${label}`}
+      aria-label={g.titolo(label)}
       className="fixed inset-0 z-50 flex flex-col bg-black text-white"
       style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <header className="grid grid-cols-[1fr_auto_1fr] items-center px-3 pt-2">
         <button type="button" onClick={onCancel} className="h-11 justify-self-start px-3 text-[15px] text-white/80">
-          Chiudi
+          {t.comune.chiudi}
         </button>
-        <h2 className="text-[17px] font-semibold">Gomma · {label}</h2>
+        <h2 className="text-[17px] font-semibold">{g.titolo(label)}</h2>
         <button
           type="button"
           onClick={confirm}
           disabled={!ready || saving}
           className="h-11 justify-self-end px-3 text-[15px] font-semibold disabled:opacity-40"
         >
-          Fatto
+          {t.comune.fatto}
         </button>
       </header>
       <p className="px-5 pb-2 text-center text-[14px] text-white/70">
-        Passa il dito sulle parti da togliere. Con un dito solo.
+        {g.nota}
       </p>
 
       <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-3">
@@ -172,14 +175,14 @@ export function EraserEditor({
       </div>
 
       <div className="flex items-center gap-2 px-4 pt-2 pb-4">
-        <div role="radiogroup" aria-label="Misura della gomma" className="flex flex-1 gap-1 rounded-2xl bg-white/10 p-1">
+        <div role="radiogroup" aria-label={g.misura} className="flex flex-1 gap-1 rounded-2xl bg-white/10 p-1">
           {BRUSHES.map(({ label, size }) => (
             <button
               key={size}
               type="button"
               role="radio"
               aria-checked={brush === size}
-              aria-label={label}
+              aria-label={g[label]}
               onClick={() => setBrush(size)}
               className={`flex h-11 flex-1 items-center justify-center rounded-xl ${brush === size ? "bg-white/25" : ""}`}
             >
@@ -193,7 +196,7 @@ export function EraserEditor({
           disabled={!strokeCount}
           className="h-12 rounded-2xl bg-white/15 px-5 text-[15px] font-medium disabled:opacity-40"
         >
-          Annulla
+          {g.annulla}
         </button>
       </div>
     </div>
