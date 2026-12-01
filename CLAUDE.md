@@ -74,10 +74,10 @@ PWA per organizzare l'armadio, pensata prima di tutto per iPhone (aggiunta alla 
 - Offline: basta poter consultare l'armadio; aggiungere capi richiede la connessione.
 
 ## Lingue (in corso, ramo `lingue`)
-- Italiano, inglese, spagnolo, tedesco; niente pacchetti, stessi indirizzi (niente `/en/`). Dizionari in `src/i18n/{it,en,es,de}.ts`: `it.ts` è il modello e il tipo `Messages`, le altre lingue lo rispettano con `satisfies Messages` (una chiave mancante è un errore di TypeScript); testi con valori = funzioni.
+- Italiano, inglese, spagnolo, tedesco; niente pacchetti, stessi indirizzi (niente `/en/`). Dizionari in `src/i18n/{it,en,es,de}.ts`: `it.ts` è il modello e il tipo `Messages`, le altre lingue lo rispettano con `satisfies Messages` (tutte complete, con il "tu": tú / du) (una chiave mancante è un errore di TypeScript); testi con valori = funzioni.
 - `useT()` e `useLanguage()` in `src/i18n/language.tsx`: la lingua si legge con `useSyncExternalStore`, che durante l'idratazione usa l'italiano del server (altrimenti errore React #418 nelle parti dentro un Suspense, come le pagine) e subito dopo la scelta salvata o il telefono.
 - Lingua automatica dal telefono (`navigator.languages`, `src/i18n/locales.ts`), inglese se non è tra le quattro; scelta dal Profilo (Automatica · Italiano · English · Español · Deutsch) in localStorage `cleanfit:lingua`. `<html lang>` aggiornato da `HtmlLang`. `LocaleSync` copia la lingua in `user_metadata.locale` (per le email), anche alla registrazione.
-- Fasi: 1 base e voce Lingua (fatta) · 2 inglese (fatta, da provare) · 3 spagnolo e tedesco · 4 categorie predefinite (migrazione 0013) e colori · 5 email · 6 privacy.
+- Fasi: 1 base e voce Lingua (fatta) · 2 inglese (fatta) · 3 spagnolo e tedesco (fatta, da far rileggere a chi le parla) · 4 categorie predefinite (migrazione 0013) e colori · 5 email · 6 privacy.
 - Pagine del server: testi con `<Text id="sezione.chiave" />` (`src/i18n/text.tsx`, solo testi semplici). Le funzioni di `src/lib` che producevano testo ricevono `t` (`authErrorMessage`, `limitMessage`, `dayLabel`, `progressLabel`, `coverLabel`) o restituiscono codici. Date con `INTL_LOCALES[locale]` (`en-GB`). Nomi di ruoli e posti in `t.ruoli` e `t.posti`.
 - Restano in italiano fino alla fase 4: nomi delle categorie predefinite, suggerimenti di colore (`COLOR_SUGGESTIONS`) e nomi dei colori accesi (`colors.ts`). La privacy resta italiana fino alla fase 6. Manifest e descrizione della pagina in inglese (uno solo per tutte le lingue).
 
