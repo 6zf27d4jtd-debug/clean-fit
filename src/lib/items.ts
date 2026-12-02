@@ -13,6 +13,10 @@ export type NewItem = {
   groupingIds: string[];
   color: string;
   notes: string;
+  /** Dati del prodotto (Trova online o scritti a mano); l'import multiplo non li usa. */
+  brand?: string;
+  productName?: string;
+  productUrl?: string;
   /** Foto già ritoccate e compresse (JPEG). */
   front: Blob;
   back?: Blob;
@@ -49,6 +53,9 @@ export async function saveItem(userId: string, item: NewItem) {
       back_path: photos[1]?.path ?? null,
       color: item.color.trim() || null,
       notes: item.notes.trim() || null,
+      brand: item.brand?.trim() || null,
+      product_name: item.productName?.trim() || null,
+      product_url: item.productUrl?.trim() || null,
     });
     if (itemError) throw itemError;
     itemCreated = true;
@@ -111,9 +118,20 @@ export async function emptyLaundry() {
   if (error) throw error;
 }
 
-export type ItemChanges = { categoryId: string; groupingIds: string[]; color: string; notes: string };
+export type ItemChanges = {
+  categoryId: string;
+  groupingIds: string[];
+  color: string;
+  notes: string;
+  brand: string;
+  productName: string;
+  productUrl: string;
+};
 
-/** Aggiorna dati e gruppi di un capo in un'unica transazione (funzione update_item): o tutto o niente. */
+/**
+ * Aggiorna dati e gruppi di un capo in un'unica transazione (funzione update_item con i dati del prodotto,
+ * migrazione 0014): o tutto o niente.
+ */
 export async function updateItem(itemId: string, changes: ItemChanges) {
   const { error } = await getSupabase().rpc("update_item", {
     item: itemId,
@@ -121,6 +139,9 @@ export async function updateItem(itemId: string, changes: ItemChanges) {
     color: changes.color,
     notes: changes.notes,
     grouping_ids: changes.groupingIds,
+    brand: changes.brand,
+    product_name: changes.productName,
+    product_url: changes.productUrl,
   });
   if (error) throw error;
 }

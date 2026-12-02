@@ -5,7 +5,7 @@ import { use, useCallback, useEffect, useRef, useState, type ReactNode } from "r
 import { useUser } from "@/components/auth-provider";
 import { BasketIcon } from "@/components/icons";
 import { FavoriteButton, LaundryLabel } from "@/components/item-card";
-import { ItemDetails, type ItemDetailsValue } from "@/components/item-details";
+import { isValidProductUrl, ItemDetails, type ItemDetailsValue } from "@/components/item-details";
 import { BackLink } from "@/components/page-header";
 import { Pop } from "@/components/pop";
 import { requestFavorite, requestLaundry } from "@/lib/item-toggles";
@@ -113,7 +113,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
   }
 
   async function save() {
-    if (!data || !editing?.categoryId) return;
+    if (!data || !editing?.categoryId || !isValidProductUrl(editing.productUrl)) return;
     setBusy("salvataggio");
     setActionError(null);
     try {
@@ -122,6 +122,9 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
         groupingIds: editing.groupingIds,
         color: editing.color,
         notes: editing.notes,
+        brand: editing.brand,
+        productName: editing.productName,
+        productUrl: editing.productUrl,
       });
     } catch (err) {
       // update_item è una transazione: se fallisce non è cambiato niente
@@ -202,7 +205,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
             <button
               type="button"
               onClick={save}
-              disabled={!!busy || !editing.categoryId}
+              disabled={!!busy || !editing.categoryId || !isValidProductUrl(editing.productUrl)}
               className="h-13 rounded-2xl bg-foreground text-[16px] font-semibold text-background disabled:opacity-40"
             >
               {busy === "salvataggio" ? t.comune.salvataggio : t.comune.salva}
@@ -215,6 +218,24 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
             <Row label={c.categoria}>{data.category ? categoryName(data.category, t) : t.comune.nessuno}</Row>
             <Row label={t.nav.gruppi}>{groupNames.length ? groupNames.join(", ") : t.comune.nessuno}</Row>
             <Row label={c.colore}>{item.color ?? t.comune.nessuno}</Row>
+            {item.brand && <Row label={c.marca}>{item.brand}</Row>}
+            {(item.product_name || item.product_url) && (
+              <Row label={c.prodotto}>
+                {item.product_url ? (
+                  <a
+                    href={item.product_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={item.product_name ? undefined : c.apriProdotto}
+                    className="underline underline-offset-2"
+                  >
+                    {item.product_name || c.apriProdotto}
+                  </a>
+                ) : (
+                  item.product_name
+                )}
+              </Row>
+            )}
             {item.notes && <Row label={c.note}>{item.notes}</Row>}
             {data.category && OUTFIT_ROLES.includes(data.category.role) && (
               <Row label={c.indossato}>
@@ -248,6 +269,9 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
                   groupingIds: data.groupingIds,
                   color: item.color ?? "",
                   notes: item.notes ?? "",
+                  brand: item.brand ?? "",
+                  productName: item.product_name ?? "",
+                  productUrl: item.product_url ?? "",
                 })
               }
               disabled={!!busy}

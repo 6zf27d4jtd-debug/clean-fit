@@ -5,7 +5,7 @@ export function PrivacyEs() {
   return (
     <PrivacyLayout
       title="Privacidad"
-      updated="Última actualización: 1 de diciembre de 2026"
+      updated="Última actualización: 2 de diciembre de 2026"
       note="Esta es una traducción de la política de privacidad en italiano. Si hay diferencias, prevalece la versión italiana."
     >
       <Section title="Quién gestiona la app">
@@ -29,6 +29,11 @@ export function PrivacyEs() {
           </li>
           <li>
             <B>Los outfits y el historial</B>: qué prendas te has puesto y qué día.
+          </li>
+          <li>
+            <B>Las búsquedas de “Buscar online”</B>: el día y la hora de cada búsqueda, vinculados a tu cuenta, para
+            aplicar los límites de búsquedas. Si usas un resultado, la prenda puede tener también marca, nombre del
+            producto y enlace de la página.
           </li>
         </List>
         <p>
@@ -70,6 +75,15 @@ export function PrivacyEs() {
             servidores, que por tanto ven la dirección IP; tus fotos, en cambio, no salen del teléfono durante el
             recorte: se procesan en el dispositivo y se suben solo a Supabase.
           </li>
+          <li>
+            <B>SerpApi</B> hace las búsquedas de “Buscar online” con Google Lens, solo cuando pulsas el botón. Recibe un
+            enlace a la foto delantera válido 5 minutos (la copia temporal se borra justo después de la búsqueda) y el
+            texto “Marca / código de artículo”, si lo escribes; los pasa a Google para la búsqueda. SerpApi y Google son
+            empresas estadounidenses y tratan estos datos en Estados Unidos. Las miniaturas de los resultados llegan
+            de los servidores de Google, que ven por tanto la dirección IP. La foto oficial que eliges la descarga
+            nuestro servidor en Vercel, no tu teléfono, y no se conserva: solo se guarda la foto retocada, como las
+            demás.
+          </li>
         </List>
         <p>Estos servicios tratan los datos solo para que la app funcione.</p>
       </Section>
@@ -82,7 +96,11 @@ export function PrivacyEs() {
       </Section>
 
       <Section title="Durante cuánto tiempo">
-        <p>Conservamos los datos mientras tengas la cuenta. Cuando la eliminas, desaparecen con ella.</p>
+        <p>
+          Conservamos los datos mientras tengas la cuenta. Cuando la eliminas, desaparecen con ella. El registro de
+          las búsquedas de “Buscar online” se borra solo a los 13 meses; si eliminas la cuenta, queda solo el número
+          de búsquedas, sin relación contigo.
+        </p>
       </Section>
 
       <Section title="Cómo eliminar la cuenta y todos los datos">

@@ -6,8 +6,10 @@ import { useUser } from "@/components/auth-provider";
 import { CropEditor } from "@/components/crop-editor";
 import { EraserEditor } from "@/components/eraser-editor";
 import { PlusIcon } from "@/components/icons";
-import { EMPTY_DETAILS, ItemDetails, type ItemDetailsValue } from "@/components/item-details";
+import { FindOnline, type OfficialPhoto } from "@/components/find-online";
+import { EMPTY_DETAILS, isValidProductUrl, ItemDetails, type ItemDetailsValue } from "@/components/item-details";
 import { isItemLimitError, MAX_ITEMS, saveItem } from "@/lib/items";
+import { brandFromQuery } from "@/lib/find-online";
 import type { CropRect } from "@/lib/photo";
 import { finishCutout, processPhoto, progressLabel, type PhotoProgress } from "@/lib/photo-pipeline";
 import { useT } from "@/i18n/language";
@@ -24,8 +26,14 @@ type Photo =
   | ({ status: "pronta"; cutout: Blob; final: Blob; finalUrl: string; erased?: boolean } & Source)
   | ({ status: "errore" } & Source);
 
-/** Foto aperta nell'editor di ritaglio; `crop` c'è quando si ritaglia di nuovo una foto già scontornata. */
-type Cropping = { side: Side; file: File; originalUrl: string; crop?: CropRect };
+/**
+ * Foto aperta nell'editor di ritaglio; `crop` c'è quando si ritaglia di nuovo una foto già scontornata,
+ * `official` quando è la foto ufficiale scelta con "Trova online".
+ */
+type Cropping = { side: Side; file: File; originalUrl: string; crop?: CropRect; official?: OfficialPhoto };
+
+/** Di chi è la foto del fronte in uso: dell'utente o ufficiale (Trova online). */
+type FrontSource = "mia" | "ufficiale";
 
 const EMPTY: Photo = { status: "vuota" };
 
@@ -35,6 +43,10 @@ export function AddItem() {
   const a = t.aggiungi;
   const LABELS: Record<Side, string> = { fronte: t.capo.fronte, retro: t.capo.retro };
   const [photos, setPhotos] = useState<Record<Side, Photo>>({ fronte: EMPTY, retro: EMPTY });
+  // Con "Trova online" il fronte ha due versioni: quella in uso (photos.fronte) e l'altra, tenuta qui in memoria
+  // per tornare indietro senza rifare lo scontorno. Si salva solo quella in uso.
+  const [otherFront, setOtherFront] = useState<Photo>(EMPTY);
+  const [frontSource, setFrontSource] = useState<FrontSource>("mia");
   const [details, setDetails] = useState<ItemDetailsValue>(EMPTY_DETAILS);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -103,15 +115,59 @@ export function AddItem() {
   function cancelCrop() {
     // Una foto nuova annullata non serve più; una già in uso resta com'era.
     if (cropping && !cropping.crop) revoke(cropping.originalUrl);
+    // Foto ufficiale annullata: torna la foto dell'utente
+    if (cropping?.official && !cropping.crop) {
+      setPhotos((prev) => ({ ...prev, fronte: otherFront }));
+      setOtherFront(EMPTY);
+      setFrontSource("mia");
+    }
     setCropping(null);
   }
 
   function confirmCrop(crop: CropRect) {
     if (!cropping) return;
-    const { side, file, originalUrl } = cropping;
+    const { side, file, originalUrl, official } = cropping;
     release(photos[side], originalUrl);
     setCropping(null);
+    if (official && !cropping.crop) {
+      // Dati del prodotto dal risultato scelto; la marca dal testo cercato, se non c'era già (modificabili)
+      setDetails((prev) => ({
+        ...prev,
+        brand: prev.brand || brandFromQuery(official.query),
+        productName: official.result.title || prev.productName,
+        productUrl: official.result.link ?? prev.productUrl,
+      }));
+    } else if (side === "fronte" && !cropping.crop) {
+      // Foto nuova scelta dall'utente: sostituisce entrambe le versioni del fronte
+      release(otherFront);
+      setOtherFront(EMPTY);
+      setFrontSource("mia");
+    }
     process(side, { file, originalUrl, crop });
+  }
+
+  /** Foto ufficiale scelta con "Trova online": la foto dell'utente resta da parte, l'ufficiale va nel ritaglio. */
+  function pickOfficial(official: OfficialPhoto) {
+    const mine = frontSource === "mia" ? photos.fronte : otherFront;
+    const previousOfficial = frontSource === "mia" ? otherFront : photos.fronte;
+    if (mine.status !== "pronta") return;
+    versions.current.fronte++;
+    release(previousOfficial);
+    setOtherFront(mine);
+    setPhotos((prev) => ({ ...prev, fronte: EMPTY }));
+    setFrontSource("ufficiale");
+    setSaved(false);
+    setCropping({ side: "fronte", file: official.file, originalUrl: objectUrl(official.file), official });
+  }
+
+  /** Passa dalla foto dell'utente a quella ufficiale e viceversa (entrambe già pronte o non riuscite). */
+  function switchFront(source: FrontSource) {
+    if (source === frontSource || otherFront.status === "vuota" || frontWorking) return;
+    versions.current.fronte++;
+    const current = photos.fronte;
+    setPhotos((prev) => ({ ...prev, fronte: otherFront }));
+    setOtherFront(current);
+    setFrontSource(source);
   }
 
   function process(side: Side, source: Source) {
@@ -161,11 +217,33 @@ export function AddItem() {
   function remove(side: Side) {
     versions.current[side]++;
     release(photos[side]);
+    // Togliendo una delle due versioni del fronte resta l'altra
+    if (side === "fronte" && otherFront.status !== "vuota") {
+      setPhotos((prev) => ({ ...prev, fronte: otherFront }));
+      setOtherFront(EMPTY);
+      setFrontSource(frontSource === "mia" ? "ufficiale" : "mia");
+      return;
+    }
     setPhotos((prev) => ({ ...prev, [side]: EMPTY }));
+  }
+
+  /** Dopo il salvataggio: via tutte le foto, comprese le versioni messe da parte. */
+  function clearAll() {
+    versions.current.fronte++;
+    versions.current.retro++;
+    release(photos.fronte);
+    release(photos.retro);
+    release(otherFront);
+    setPhotos({ fronte: EMPTY, retro: EMPTY });
+    setOtherFront(EMPTY);
+    setFrontSource("mia");
   }
 
   const front = photos.fronte;
   const back = photos.retro;
+  const frontWorking = front.status === "in coda" || front.status === "elaborazione";
+  // Foto dell'utente, la sola che si manda a "Trova online"
+  const myFront = frontSource === "mia" ? front : otherFront;
   const missing =
     front.status === "vuota"
       ? a.mancaFronte
@@ -175,7 +253,9 @@ export function AddItem() {
           ? a.mancaScontorno
           : !details.categoryId
             ? a.mancaCategoria
-            : null;
+            : !isValidProductUrl(details.productUrl)
+              ? t.dettagli.linkNonValido
+              : null;
 
   async function save() {
     if (missing || saving || !userId || front.status !== "pronta" || !details.categoryId) return;
@@ -187,11 +267,13 @@ export function AddItem() {
         groupingIds: details.groupingIds,
         color: details.color,
         notes: details.notes,
+        brand: details.brand,
+        productName: details.productName,
+        productUrl: details.productUrl,
         front: front.final,
         back: back.status === "pronta" ? back.final : undefined,
       });
-      remove("fronte");
-      remove("retro");
+      clearAll();
       setDetails(EMPTY_DETAILS);
       setSaved(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -246,6 +328,35 @@ export function AddItem() {
           />
         ))}
       </div>
+
+      {otherFront.status !== "vuota" && (
+        <div>
+          <p className="mb-2 px-1 text-[15px] font-medium">{t.trovaOnline.sceltaFoto}</p>
+          <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted p-1">
+            {(["mia", "ufficiale"] as const).map((source) => (
+              <button
+                key={source}
+                type="button"
+                role="radio"
+                aria-checked={frontSource === source}
+                onClick={() => switchFront(source)}
+                disabled={frontWorking || saving}
+                className={`h-11 rounded-xl text-[15px] font-medium ${
+                  frontSource === source ? "bg-background shadow-sm" : "text-muted"
+                }`}
+              >
+                {source === "mia" ? t.trovaOnline.miaFoto : t.trovaOnline.fotoUfficiale}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <FindOnline
+        photo={myFront.status === "pronta" ? myFront.final : null}
+        disabled={saving || frontWorking}
+        onPick={pickOfficial}
+      />
 
       {cropping && (
         <CropEditor

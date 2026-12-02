@@ -3,7 +3,7 @@ import { B, List, Mail, PrivacyLayout, Section } from "@/components/privacy/part
 /** Informativa in italiano: è il testo che fa fede. Se cambia, aggiornare anche en, es e de (e la data). */
 export function PrivacyIt() {
   return (
-    <PrivacyLayout title="Privacy" updated="Ultimo aggiornamento: 1 dicembre 2026">
+    <PrivacyLayout title="Privacy" updated="Ultimo aggiornamento: 2 dicembre 2026">
       <Section title="Chi gestisce l’app">
         <p>
           Clean Fit è un’app gratuita gestita da Andrea Santonocito. Per qualsiasi domanda sui tuoi dati scrivi a{" "}
@@ -25,6 +25,11 @@ export function PrivacyIt() {
           </li>
           <li>
             <B>Gli outfit e lo storico</B>: quali capi hai indossato e in che giorno.
+          </li>
+          <li>
+            <B>Le ricerche “Trova online”</B>: per ogni ricerca il giorno e l’ora, legati al tuo account, per far
+            rispettare i limiti di ricerche. Se usi un risultato, il capo può avere anche marca, nome del prodotto e link
+            della pagina.
           </li>
         </List>
         <p>
@@ -65,6 +70,15 @@ export function PrivacyIt() {
             che vedono quindi l’indirizzo IP; le tue foto invece non lasciano il telefono durante lo scontorno: vengono
             elaborate sul dispositivo e caricate solo su Supabase.
           </li>
+          <li>
+            <B>SerpApi</B> fa le ricerche “Trova online” con Google Lens, solo quando premi il pulsante. Riceve un
+            link alla foto del fronte valido 5 minuti (la copia temporanea viene cancellata subito dopo la ricerca) e il
+            testo “Marca / codice articolo”, se lo scrivi; li passa a Google per la ricerca. SerpApi e Google sono
+            aziende statunitensi e trattano questi dati negli Stati Uniti. Le miniature dei risultati arrivano dai
+            server di Google, che vedono quindi l’indirizzo IP. La foto ufficiale che scegli viene scaricata dal nostro
+            server su Vercel, non dal tuo telefono, e non viene conservata: si salva solo la foto ritoccata, come le
+            altre.
+          </li>
         </List>
         <p>Questi servizi trattano i dati solo per far funzionare l’app.</p>
       </Section>
@@ -77,7 +91,11 @@ export function PrivacyIt() {
       </Section>
 
       <Section title="Per quanto tempo">
-        <p>Conserviamo i dati finché hai l’account. Quando lo elimini, spariscono con lui.</p>
+        <p>
+          Conserviamo i dati finché hai l’account. Quando lo elimini, spariscono con lui. Il registro delle ricerche
+          “Trova online” si cancella da solo dopo 13 mesi; se elimini l’account resta solo il numero delle ricerche,
+          senza legame con te.
+        </p>
       </Section>
 
       <Section title="Come eliminare l’account e tutti i dati">

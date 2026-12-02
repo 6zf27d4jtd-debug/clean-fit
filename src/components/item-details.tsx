@@ -9,9 +9,41 @@ import type { Category, Grouping } from "@/lib/types";
 import { useT } from "@/i18n/language";
 import { categoryName } from "@/lib/categories";
 
-export type ItemDetailsValue = { categoryId: string | null; groupingIds: string[]; color: string; notes: string };
+export type ItemDetailsValue = {
+  categoryId: string | null;
+  groupingIds: string[];
+  color: string;
+  notes: string;
+  /** Dati del prodotto, facoltativi (anche da "Trova online"). */
+  brand: string;
+  productName: string;
+  productUrl: string;
+};
 
-export const EMPTY_DETAILS: ItemDetailsValue = { categoryId: null, groupingIds: [], color: "", notes: "" };
+export const EMPTY_DETAILS: ItemDetailsValue = {
+  categoryId: null,
+  groupingIds: [],
+  color: "",
+  notes: "",
+  brand: "",
+  productName: "",
+  productUrl: "",
+};
+
+/** Link del prodotto accettabile: vuoto oppure https, come richiede il database (migrazione 0014). */
+export function isValidProductUrl(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  if (!/^https:\/\/\S+$/.test(trimmed) || trimmed.length > 2000) return false;
+  try {
+    return new URL(trimmed).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const INPUT =
+  "h-13 w-full rounded-2xl bg-surface px-4 text-[16px] ring-1 ring-line outline-none focus:ring-2 focus:ring-foreground";
 
 /** Categorie e gruppi dell'utente; `addGrouping` aggiunge all'elenco un gruppo appena creato. */
 export type WardrobeLists = {
@@ -149,6 +181,47 @@ export function ItemDetails({
                 </Chip>
               ))}
             </div>
+          </Field>
+
+          <Field label={t.capo.marca} hint={d.facoltativa}>
+            <input
+              type="text"
+              maxLength={60}
+              value={value.brand}
+              onChange={(event) => onChange({ ...value, brand: event.target.value })}
+              placeholder={d.marcaEsempio}
+              className={INPUT}
+            />
+          </Field>
+
+          <Field label={d.nomeProdotto} hint={d.facoltativo}>
+            <input
+              type="text"
+              maxLength={200}
+              value={value.productName}
+              onChange={(event) => onChange({ ...value, productName: event.target.value })}
+              placeholder={d.nomeProdottoEsempio}
+              className={INPUT}
+            />
+          </Field>
+
+          <Field label={d.linkProdotto} hint={d.facoltativo}>
+            <input
+              type="url"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={2000}
+              value={value.productUrl}
+              onChange={(event) => onChange({ ...value, productUrl: event.target.value })}
+              placeholder="https://…"
+              aria-invalid={!isValidProductUrl(value.productUrl)}
+              className={INPUT}
+            />
+            {!isValidProductUrl(value.productUrl) && (
+              <p className="mt-1.5 px-1 text-[13px] text-muted">{d.linkNonValido}</p>
+            )}
           </Field>
 
           <Field label={t.capo.note} hint={d.facoltative}>

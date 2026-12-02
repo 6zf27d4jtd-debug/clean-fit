@@ -5,7 +5,7 @@ export function PrivacyEn() {
   return (
     <PrivacyLayout
       title="Privacy"
-      updated="Last updated: 1 December 2026"
+      updated="Last updated: 2 December 2026"
       note="This is a translation of the Italian privacy notice. If anything differs, the Italian version applies."
     >
       <Section title="Who runs the app">
@@ -29,6 +29,10 @@ export function PrivacyEn() {
           </li>
           <li>
             <B>Outfits and history</B>: which clothes you wore and on which day.
+          </li>
+          <li>
+            <B>“Find online” searches</B>: the date and time of each search, linked to your account, to enforce the
+            search limits. If you use a result, the item can also have a brand, product name and page link.
           </li>
         </List>
         <p>
@@ -69,6 +73,14 @@ export function PrivacyEn() {
             their servers, which therefore see the IP address; your photos, however, never leave your phone during
             background removal: they are processed on the device and uploaded only to Supabase.
           </li>
+          <li>
+            <B>SerpApi</B> runs the “Find online” searches with Google Lens, only when you press the button. It receives
+            a link to the front photo that is valid for 5 minutes (the temporary copy is deleted right after the search)
+            and the “Brand / item code” text, if you enter it; it passes them to Google for the search. SerpApi and
+            Google are US companies and process this data in the United States. The result thumbnails come from
+            Google’s servers, which therefore see the IP address. The official photo you choose is downloaded by our
+            server on Vercel, not by your phone, and is not kept: only the retouched photo is saved, like the others.
+          </li>
         </List>
         <p>These services process data only to make the app work.</p>
       </Section>
@@ -81,7 +93,11 @@ export function PrivacyEn() {
       </Section>
 
       <Section title="How long we keep it">
-        <p>We keep your data for as long as you have the account. When you delete it, the data goes with it.</p>
+        <p>
+          We keep your data for as long as you have the account. When you delete it, the data goes with it. The log
+          of “Find online” searches is deleted automatically after 13 months; if you delete your account, only the
+          number of searches remains, with no link to you.
+        </p>
       </Section>
 
       <Section title="How to delete your account and all your data">

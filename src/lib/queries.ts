@@ -33,7 +33,8 @@ export const QUERIES = {
   itemDetail: {
     table: "items",
     select:
-      "id, category_id, front_path, back_path, color, notes, favorite, created_at, in_laundry_since, " +
+      "id, category_id, front_path, back_path, color, notes, brand, product_name, product_url, favorite, created_at, " +
+      "in_laundry_since, " +
       `category:categories!${ITEM_CATEGORY_FK}(id, name, preset, role, position), item_groupings(grouping_id)`,
   },
   /** Capi candidati per gli outfit. */
@@ -76,4 +77,5 @@ export const READ_FUNCTIONS = [
   "list_invites",
   "my_photo_paths",
   "account_deletion_requested",
+  "lens_usage",
 ] as const;

@@ -5,7 +5,7 @@ export function PrivacyDe() {
   return (
     <PrivacyLayout
       title="Datenschutz"
-      updated="Zuletzt aktualisiert: 1. Dezember 2026"
+      updated="Zuletzt aktualisiert: 2. Dezember 2026"
       note="Dies ist eine Übersetzung der italienischen Datenschutzerklärung. Bei Abweichungen gilt die italienische Fassung."
     >
       <Section title="Wer die App betreibt">
@@ -30,6 +30,11 @@ export function PrivacyDe() {
           </li>
           <li>
             <B>Outfits und Verlauf</B>: welche Teile du an welchem Tag getragen hast.
+          </li>
+          <li>
+            <B>Die Suchen mit „Online finden“</B>: Datum und Uhrzeit jeder Suche, mit deinem Konto verknüpft, damit die
+            Suchlimits eingehalten werden. Wenn du ein Ergebnis verwendest, kann das Teil auch Marke, Produktname und
+            Link der Seite haben.
           </li>
         </List>
         <p>
@@ -71,6 +76,15 @@ export function PrivacyDe() {
             deren Servern herunter, die deshalb die IP-Adresse sehen; deine Fotos verlassen beim Freistellen dagegen
             nicht das Handy: Sie werden auf dem Gerät verarbeitet und nur zu Supabase hochgeladen.
           </li>
+          <li>
+            <B>SerpApi</B> führt die Suchen mit „Online finden“ über Google Lens aus, nur wenn du auf den Button tippst.
+            SerpApi bekommt einen 5 Minuten gültigen Link zum Foto der Vorderseite (die vorübergehende Kopie wird direkt
+            nach der Suche gelöscht) und den Text „Marke / Artikelnummer“, falls du ihn eingibst, und gibt beides für
+            die Suche an Google weiter. SerpApi und Google sind US-Unternehmen und verarbeiten diese Daten in den USA.
+            Die Vorschaubilder der Ergebnisse kommen von Servern von Google, die deshalb die IP-Adresse sehen. Das
+            offizielle Foto, das du auswählst, lädt unser Server bei Vercel herunter, nicht dein Handy, und es wird
+            nicht aufbewahrt: Gespeichert wird nur das bearbeitete Foto, wie die anderen.
+          </li>
         </List>
         <p>Diese Dienste verarbeiten die Daten nur, damit die App funktioniert.</p>
       </Section>
@@ -83,7 +97,11 @@ export function PrivacyDe() {
       </Section>
 
       <Section title="Wie lange">
-        <p>Wir speichern die Daten, solange du das Konto hast. Wenn du es löschst, verschwinden sie mit ihm.</p>
+        <p>
+          Wir speichern die Daten, solange du das Konto hast. Wenn du es löschst, verschwinden sie mit ihm. Das
+          Protokoll der Suchen mit „Online finden“ wird nach 13 Monaten automatisch gelöscht; wenn du dein Konto
+          löschst, bleibt nur die Anzahl der Suchen, ohne Bezug zu dir.
+        </p>
       </Section>
 
       <Section title="So löschst du dein Konto und alle Daten">

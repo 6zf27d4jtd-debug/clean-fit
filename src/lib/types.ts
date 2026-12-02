@@ -27,6 +27,10 @@ export type Item = {
   back_path: string | null;
   color: string | null;
   notes: string | null;
+  /** Dati del prodotto (facoltativi), compilati anche da "Trova online". */
+  brand: string | null;
+  product_name: string | null;
+  product_url: string | null;
   favorite: boolean;
   created_at: string;
   /** Vuota se il capo è pulito; altrimenti il momento in cui è finito nel cesto. */
