@@ -32,3 +32,11 @@ export type Item = {
   /** Vuota se il capo è pulito; altrimenti il momento in cui è finito nel cesto. */
   in_laundry_since: string | null;
 };
+
+/** Sottogruppo di una categoria (migrazione 0015): facoltativo, un capo ne ha al massimo uno. */
+export type Subgroup = {
+  id: string;
+  category_id: string;
+  name: string;
+  position: number;
+};
