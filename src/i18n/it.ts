@@ -53,6 +53,13 @@ export const it = {
     capo: "Capo",
   },
   sottogruppi: {
+    seleziona: "Seleziona",
+    selezionaCapo: "Seleziona capo",
+    selezionati: (n: number) => (n === 1 ? "1 selezionato" : `${n} selezionati`),
+    spostaIn: "Sposta in…",
+    spostaTitolo: (capi: string) => `Sposta ${capi}`,
+    senzaSottogruppo: "Nessun sottogruppo",
+    nonSpostati: "Capi non spostati. Controlla la connessione e riprova.",
     sottogruppo: "Sottogruppo",
     nessunoScelto: "Nessuno",
     titolo: "Sottogruppi",
@@ -75,7 +82,8 @@ export const it = {
     nonSalvato: "Sottogruppo non salvato. Controlla la connessione e riprova.",
     nonEliminato: "Sottogruppo non eliminato. Controlla la connessione e riprova.",
     ordineNonSalvato: "Ordine non salvato. Controlla la connessione e riprova.",
-    vuoto: (nome: string) => `Nessun capo in “${nome}”. Per aggiungerne uno, apri il capo e scegli “Modifica”.`,
+    vuoto: (nome: string) =>
+      `Nessun capo in “${nome}”. Per aggiungerne, tocca “Seleziona” in Tutte, oppure apri un capo e scegli “Modifica”.`,
   },
   gruppi: {
     sottotitolo: "Estiva, sportiva, tutto nero…",

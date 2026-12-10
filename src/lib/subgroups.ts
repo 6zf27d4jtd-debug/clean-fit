@@ -57,3 +57,15 @@ export async function deleteSubgroup(id: string) {
 export async function reorderSubgroups(categoryId: string, ids: string[]) {
   return getSupabase().rpc("reorder_subgroups", { category: categoryId, ids });
 }
+
+/**
+ * Sposta più capi della categoria in un sottogruppo (o fuori, con null) con una sola modifica: se anche un solo
+ * capo non può andarci, il database rifiuta tutto e non cambia niente. Restituisce quanti capi sono stati spostati.
+ */
+export async function moveItemsToSubgroup(categoryId: string, itemIds: string[], subgroupId: string | null) {
+  return getSupabase()
+    .from("items")
+    .update({ subgroup_id: subgroupId }, { count: "exact" })
+    .in("id", itemIds)
+    .eq("category_id", categoryId);
+}

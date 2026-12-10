@@ -51,6 +51,13 @@ export const de = {
     capo: "Teil",
   },
   sottogruppi: {
+    seleziona: "Auswählen",
+    selezionaCapo: "Teil auswählen",
+    selezionati: (n: number) => `${n} ausgewählt`,
+    spostaIn: "Verschieben nach…",
+    spostaTitolo: (capi: string) => `${capi} verschieben`,
+    senzaSottogruppo: "Keine Untergruppe",
+    nonSpostati: "Teile nicht verschoben. Prüfe deine Verbindung und versuch es noch mal.",
     sottogruppo: "Untergruppe",
     nessunoScelto: "Keine",
     titolo: "Untergruppen",
@@ -73,7 +80,8 @@ export const de = {
     nonSalvato: "Untergruppe nicht gespeichert. Prüfe deine Verbindung und versuch es noch mal.",
     nonEliminato: "Untergruppe nicht gelöscht. Prüfe deine Verbindung und versuch es noch mal.",
     ordineNonSalvato: "Reihenfolge nicht gespeichert. Prüfe deine Verbindung und versuch es noch mal.",
-    vuoto: (nome: string) => `Keine Teile in „${nome}“. Um eines hinzuzufügen, öffne das Teil und wähle „Bearbeiten“.`,
+    vuoto: (nome: string) =>
+      `Keine Teile in „${nome}“. Tippe zum Hinzufügen in „Alle“ auf „Auswählen“ oder öffne ein Teil und wähle „Bearbeiten“.`,
   },
   gruppi: {
     sottotitolo: "Sommer, sportlich, ganz in Schwarz…",

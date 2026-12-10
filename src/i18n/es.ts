@@ -51,6 +51,13 @@ export const es = {
     capo: "Prenda",
   },
   sottogruppi: {
+    seleziona: "Seleccionar",
+    selezionaCapo: "Seleccionar prenda",
+    selezionati: (n: number) => (n === 1 ? "1 seleccionada" : `${n} seleccionadas`),
+    spostaIn: "Mover a…",
+    spostaTitolo: (capi: string) => `Mover ${capi}`,
+    senzaSottogruppo: "Sin subgrupo",
+    nonSpostati: "Prendas no movidas. Comprueba la conexión y vuelve a intentarlo.",
     sottogruppo: "Subgrupo",
     nessunoScelto: "Ninguno",
     titolo: "Subgrupos",
@@ -73,7 +80,8 @@ export const es = {
     nonSalvato: "Subgrupo no guardado. Comprueba la conexión y vuelve a intentarlo.",
     nonEliminato: "Subgrupo no eliminado. Comprueba la conexión y vuelve a intentarlo.",
     ordineNonSalvato: "Orden no guardado. Comprueba la conexión y vuelve a intentarlo.",
-    vuoto: (nome: string) => `No hay prendas en «${nome}». Para añadir una, abre la prenda y elige «Editar».`,
+    vuoto: (nome: string) =>
+      `No hay prendas en «${nome}». Para añadir, toca «Seleccionar» en Todas, o abre una prenda y elige «Editar».`,
   },
   gruppi: {
     sottotitolo: "Verano, deporte, todo negro…",

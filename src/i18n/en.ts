@@ -50,6 +50,13 @@ export const en = {
     capo: "Item",
   },
   sottogruppi: {
+    seleziona: "Select",
+    selezionaCapo: "Select item",
+    selezionati: (n: number) => `${n} selected`,
+    spostaIn: "Move to…",
+    spostaTitolo: (capi: string) => `Move ${capi}`,
+    senzaSottogruppo: "No subgroup",
+    nonSpostati: "Items not moved. Check your connection and try again.",
     sottogruppo: "Subgroup",
     nessunoScelto: "None",
     titolo: "Subgroups",
@@ -72,7 +79,8 @@ export const en = {
     nonSalvato: "Subgroup not saved. Check your connection and try again.",
     nonEliminato: "Subgroup not deleted. Check your connection and try again.",
     ordineNonSalvato: "Order not saved. Check your connection and try again.",
-    vuoto: (nome: string) => `No items in “${nome}”. To add one, open the item and choose “Edit”.`,
+    vuoto: (nome: string) =>
+      `No items in “${nome}”. To add some, tap “Select” in All, or open an item and choose “Edit”.`,
   },
   gruppi: {
     sottotitolo: "Summer, sporty, all black…",
