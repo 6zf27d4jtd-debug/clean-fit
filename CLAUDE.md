@@ -53,7 +53,7 @@ PWA per organizzare l'armadio, pensata prima di tutto per iPhone (aggiunta alla 
 ## Prodotto
 - Multiutente: ogni persona ha il suo account e i suoi capi, separati. L'app viene condivisa via link.
 - Login: email + password (niente magic link: su iPhone aprirebbe Safari invece della PWA), con verifica dell'email e recupero della password tramite codice.
-- Capo: foto fronte (obbligatoria), foto retro (facoltativa), una categoria (obbligatoria), zero o più raggruppamenti, colore (facoltativo), note (facoltative).
+- Capo: foto fronte (obbligatoria), foto retro (facoltativa), una categoria (obbligatoria), al massimo un sottogruppo della categoria (facoltativo), zero o più raggruppamenti, colore (facoltativo), note (facoltative).
 - Categorie predefinite modificabili, con un *ruolo* per gli outfit:
   - sopra: felpe, t-shirt, longsleeve, camicie
   - sotto: pantaloni lunghi, pantaloncini
@@ -86,6 +86,13 @@ PWA per organizzare l'armadio, pensata prima di tutto per iPhone (aggiunta alla 
 - Categorie predefinite (migrazione `0013_categorie_predefinite.sql`): `categories.preset` (es. `felpe`) per le 9 create alla registrazione; il nome salvato resta italiano e si mostra tradotto con `categoryName(category, t)` (`t.categoriePredefinite`). Rinominare toglie il preset (trigger `categories_preset_guard`, che impedisce anche all'utente di impostarlo). Nel pannello Modifica, se il nome mostrato non cambia si salva il nome originale. `category_summaries` restituisce anche `preset`.
 - Privacy: un testo per lingua in `src/components/privacy/` (`it.tsx` fa fede; le traduzioni lo dicono in un riquadro), scelto da `PrivacyText` con `useLanguage`. Se cambiano i servizi usati, aggiornare prima `it.tsx`, poi le traduzioni e la data.
 - Colori: `colors.ts` riconosce parole in it/en/es/de (aggettivi declinati, ß → ss, senza accenti); i colori accesi sono chiavi (`AccentName`) tradotte in `t.colori`; suggerimenti in `t.dettagli.coloriSuggeriti`. Manifest e descrizione della pagina in inglese (uno solo per tutte le lingue).
+
+## Sottogruppi (ramo `sottogruppi`)
+- Dentro ogni categoria l'utente crea sottogruppi suoi (es. T-shirt → "Bianche", "Nere"). Facoltativi: senza sottogruppi la categoria funziona come prima. Un capo sta al massimo in un sottogruppo, solo della sua categoria. Non toccano la sezione Gruppi né gli outfit.
+- Migrazione `0015_sottogruppi.sql` (già eseguita su Supabase): tabella `subgroups` (RLS, nome 1–30 caratteri, mai ripetuto nella categoria senza distinguere maiuscole e spazi, massimo 20 per categoria con hint `limite_sottogruppi`; dal browser si cambiano solo `name` e `position`) e `items.subgroup_id` con chiave composta `items_subgroup_fkey` (sottogruppo, categoria, proprietario) `on delete set null (subgroup_id)`: eliminando un sottogruppo i capi restano nella categoria. Trigger BEFORE UPDATE `items_reset_subgroup`: cambiando categoria il sottogruppo si svuota (anche con `delete_category` e con la `update_item` a 5 parametri). `reorder_subgroups(category, ids)`. Nuova `update_item` a 6 parametri (con `subgroup`), che rifiuta con 23503 un sottogruppo di un'altra categoria; quella a 5 resta per l'app già pubblicata (si potrà togliere dopo l'unione in main). Nei collegamenti indicare `ITEM_SUBGROUP_FK`.
+- Prova sul database: `supabase/tests/0015_sottogruppi_test.sql` (18 prove, da eseguire nell'SQL Editor; si annulla da sé e finisce con il messaggio "OK: tutti i 18 test superati" mostrato come errore). `check:db` controlla anche che ogni tabella delle migrazioni con `user_id` sparisca a cascata con l'account.
+- Pagina della categoria (`category-view.tsx`): fila "Tutte" + sottogruppi (solo se ce ne sono; Tutte comprende i capi senza sottogruppo; il filtro non si ricorda); pulsante "Sottogruppi" → `subgroup-manager.tsx` (crea in fondo con posizione ultima + 1, rinomina, ↑ ↓, elimina con conferma; nomi senza spazi ai lati); "Seleziona" → "Sposta in…" un sottogruppo o "Nessun sottogruppo" con una sola modifica (`moveItemsToSubgroup`); cambiando filtro la selezione riparte vuota. Funzioni in `src/lib/subgroups.ts`.
+- Aggiungi, Modifica e Importa (`item-details.tsx`): campo "Sottogruppo" (Nessuno + quelli della categoria) solo se la categoria ne ha, azzerato cambiando categoria (`withCategory`, anche in "assegna a più capi" dell'import). Dettaglio del capo e schede dell'import: "Categoria · Sottogruppo".
 
 ## Design
 - Pulito e minimale, molto spazio bianco, le foto scontornate sono le protagoniste. Palette monocromatica (token CSS in `globals.css`).
