@@ -49,6 +49,17 @@ export const en = {
     aggiungiCapo: "Add an item",
     capo: "Item",
   },
+  attesa: {
+    titolo: "Request sent",
+    testo: "Your account is waiting for approval. Once it’s approved you’ll get an email and can start using Clean Fit.",
+    account: (email: string) => `Account: ${email}`,
+    controlla: "Check again",
+    ancoraInAttesa: "Still waiting for approval.",
+    esci: "Sign out",
+    elimina: "Delete request",
+    eliminaConferma: "Delete your request? Your account will be deleted and you’ll need a new invite to sign up again.",
+    nonEliminata: "Request not deleted. Check your connection and try again.",
+  },
   sottogruppi: {
     seleziona: "Select",
     selezionaCapo: "Select item",

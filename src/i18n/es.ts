@@ -50,6 +50,19 @@ export const es = {
     aggiungiCapo: "Añadir una prenda",
     capo: "Prenda",
   },
+  attesa: {
+    titolo: "Solicitud enviada",
+    testo:
+      "Tu cuenta está pendiente de aprobación. Cuando se apruebe, recibirás un correo y podrás usar Clean Fit.",
+    account: (email: string) => `Cuenta: ${email}`,
+    controlla: "Comprobar de nuevo",
+    ancoraInAttesa: "Todavía pendiente de aprobación.",
+    esci: "Cerrar sesión",
+    elimina: "Eliminar solicitud",
+    eliminaConferma:
+      "¿Eliminar la solicitud? Tu cuenta se borrará y para registrarte de nuevo necesitarás otra invitación.",
+    nonEliminata: "Solicitud no eliminada. Comprueba la conexión y vuelve a intentarlo.",
+  },
   sottogruppi: {
     seleziona: "Seleccionar",
     selezionaCapo: "Seleccionar prenda",

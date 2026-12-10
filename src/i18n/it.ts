@@ -52,6 +52,19 @@ export const it = {
     aggiungiCapo: "Aggiungi un capo",
     capo: "Capo",
   },
+  attesa: {
+    titolo: "Richiesta inviata",
+    testo:
+      "Il tuo account è in attesa di approvazione. Quando verrà approvato riceverai un’email e potrai usare Clean Fit.",
+    account: (email: string) => `Account: ${email}`,
+    controlla: "Controlla di nuovo",
+    ancoraInAttesa: "Ancora in attesa di approvazione.",
+    esci: "Esci",
+    elimina: "Elimina richiesta",
+    eliminaConferma:
+      "Eliminare la richiesta? Il tuo account verrà cancellato e per registrarti di nuovo servirà un altro invito.",
+    nonEliminata: "Richiesta non eliminata. Controlla la connessione e riprova.",
+  },
   sottogruppi: {
     seleziona: "Seleziona",
     selezionaCapo: "Seleziona capo",

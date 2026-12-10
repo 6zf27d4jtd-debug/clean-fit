@@ -50,6 +50,19 @@ export const de = {
     aggiungiCapo: "Teil hinzufügen",
     capo: "Teil",
   },
+  attesa: {
+    titolo: "Anfrage gesendet",
+    testo:
+      "Dein Konto wartet auf Freigabe. Sobald es freigegeben ist, bekommst du eine E-Mail und kannst Clean Fit nutzen.",
+    account: (email: string) => `Konto: ${email}`,
+    controlla: "Erneut prüfen",
+    ancoraInAttesa: "Noch keine Freigabe.",
+    esci: "Abmelden",
+    elimina: "Anfrage löschen",
+    eliminaConferma:
+      "Anfrage löschen? Dein Konto wird gelöscht und für eine neue Registrierung brauchst du eine neue Einladung.",
+    nonEliminata: "Anfrage nicht gelöscht. Prüfe deine Verbindung und versuch es noch mal.",
+  },
   sottogruppi: {
     seleziona: "Auswählen",
     selezionaCapo: "Teil auswählen",
