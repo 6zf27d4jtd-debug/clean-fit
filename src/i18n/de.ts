@@ -530,7 +530,12 @@ export const de = {
     approva: "Freigeben",
     rifiuta: "Ablehnen",
     rifiutaConferma: (email: string) => `Die Anfrage von ${email} ablehnen? Das Konto wird gelöscht.`,
-    approvata: (email: string) => `${email} freigegeben.`,
+    approvata: {
+      inviata: (email: string) => `${email} freigegeben: Willkommens-E-Mail gesendet.`,
+      limite: (email: string) =>
+        `${email} freigegeben. Willkommens-E-Mail nicht gesendet: Das heutige Limit ist erreicht.`,
+      errore: (email: string) => `${email} freigegeben, aber die Willkommens-E-Mail ist nicht rausgegangen.`,
+    },
     rifiutata: (email: string) => `Anfrage von ${email} abgelehnt: Konto gelöscht.`,
     nonApprovata: "Anfrage nicht freigegeben. Prüfe deine Verbindung und versuche es erneut.",
     nonRifiutata: "Anfrage nicht abgelehnt. Prüfe deine Verbindung und versuche es erneut.",

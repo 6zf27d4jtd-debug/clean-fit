@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { notifyAdmin } from "@/lib/access-requests";
 import { getSupabase } from "@/lib/supabase/client";
 import { useT } from "@/i18n/language";
 
@@ -14,6 +15,11 @@ export function PendingScreen({ email, onRecheck }: { email: string | undefined;
   const a = t.attesa;
   const [busy, setBusy] = useState<"controllo" | "eliminazione" | "uscita" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  // Avvisa l'amministratore: il database manda l'email una volta sola (e al massimo 20 al giorno per tutti)
+  useEffect(() => {
+    notifyAdmin().catch((error) => console.warn("Notifica all'amministratore non riuscita", error));
+  }, []);
 
   async function recheck() {
     setBusy("controllo");

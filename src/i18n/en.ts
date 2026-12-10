@@ -520,7 +520,11 @@ export const en = {
     approva: "Approve",
     rifiuta: "Reject",
     rifiutaConferma: (email: string) => `Reject the request from ${email}? Their account will be deleted.`,
-    approvata: (email: string) => `${email} approved.`,
+    approvata: {
+      inviata: (email: string) => `${email} approved: welcome email sent.`,
+      limite: (email: string) => `${email} approved. Welcome email not sent: today’s limit has been reached.`,
+      errore: (email: string) => `${email} approved, but the welcome email didn’t go out.`,
+    },
     rifiutata: (email: string) => `Request from ${email} rejected: account deleted.`,
     nonApprovata: "Request not approved. Check your connection and try again.",
     nonRifiutata: "Request not rejected. Check your connection and try again.",

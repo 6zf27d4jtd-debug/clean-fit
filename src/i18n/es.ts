@@ -529,7 +529,11 @@ export const es = {
     approva: "Aprobar",
     rifiuta: "Rechazar",
     rifiutaConferma: (email: string) => `¿Rechazar la solicitud de ${email}? Su cuenta se eliminará.`,
-    approvata: (email: string) => `${email} aprobada.`,
+    approvata: {
+      inviata: (email: string) => `${email} aprobada: email de bienvenida enviado.`,
+      limite: (email: string) => `${email} aprobada. Email de bienvenida no enviado: se ha alcanzado el límite de hoy.`,
+      errore: (email: string) => `${email} aprobada, pero el email de bienvenida no ha salido.`,
+    },
     rifiutata: (email: string) => `Solicitud de ${email} rechazada: cuenta eliminada.`,
     nonApprovata: "Solicitud no aprobada. Comprueba la conexión y vuelve a intentarlo.",
     nonRifiutata: "Solicitud no rechazada. Comprueba la conexión y vuelve a intentarlo.",

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useUser } from "@/components/auth-provider";
 import { BottomSheet, SheetButton } from "@/components/bottom-sheet";
 import { PlusIcon } from "@/components/icons";
+import { approveAccessRequest } from "@/lib/access-requests";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Messages } from "@/i18n/it";
 import { useLanguage, useT } from "@/i18n/language";
@@ -311,10 +312,11 @@ function Requests({ requests, onChanged }: { requests: AccessRequest[]; onChange
   async function approve(request: AccessRequest) {
     setBusy(request.user_id);
     setMessage(null);
-    const { error } = await getSupabase().rpc("approve_request", { target: request.user_id });
+    // Dal server: approva come questo amministratore (controllo nel database) e manda il benvenuto
+    const result = await approveAccessRequest(request.user_id).catch(() => ({ approved: false }) as const);
     setBusy(null);
-    if (error) return setMessage(v.nonApprovata);
-    setMessage(v.approvata(request.email));
+    if (!result.approved) return setMessage(v.nonApprovata);
+    setMessage(v.approvata[result.welcome](request.email));
     await onChanged();
   }
 

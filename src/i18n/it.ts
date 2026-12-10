@@ -526,7 +526,12 @@ export const it = {
     approva: "Approva",
     rifiuta: "Rifiuta",
     rifiutaConferma: (email: string) => `Rifiutare la richiesta di ${email}? Il suo account verrà eliminato.`,
-    approvata: (email: string) => `${email} approvato.`,
+    approvata: {
+      inviata: (email: string) => `${email} approvato: email di benvenuto inviata.`,
+      limite: (email: string) =>
+        `${email} approvato. Email di benvenuto non inviata: raggiunto il limite di oggi.`,
+      errore: (email: string) => `${email} approvato, ma l’email di benvenuto non è partita.`,
+    },
     rifiutata: (email: string) => `Richiesta di ${email} rifiutata: account eliminato.`,
     nonApprovata: "Richiesta non approvata. Controlla la connessione e riprova.",
     nonRifiutata: "Richiesta non rifiutata. Controlla la connessione e riprova.",
