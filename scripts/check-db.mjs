@@ -32,7 +32,27 @@ for (const file of walk(path.join(root, "src"))) {
     });
 }
 
-// 2. Query e funzioni sul database
+// 2. Eliminazione dell'account: ogni tabella delle migrazioni con un proprietario (user_id) deve sparire a cascata
+//    con l'utente, altrimenti delete_account() lascerebbe dati senza proprietario (o verrebbe rifiutata).
+//    Controllo sui file: con la chiave pubblica non si vedono le chiavi esterne del database. La prova vera sul
+//    database è negli script di supabase/tests/.
+const MIGRATIONS = path.join(root, "supabase/migrations");
+const ownedTables = [];
+for (const file of fs.readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort()) {
+  const sql = fs.readFileSync(path.join(MIGRATIONS, file), "utf8");
+  for (const [, table, body] of sql.matchAll(/create table (public\.\w+) \(([\s\S]*?)\n\);/g)) {
+    const owner = body.split("\n").find((line) => /^\s*user_id uuid\b/.test(line));
+    if (owner && !/references auth\.users \(id\) on delete cascade/.test(owner)) {
+      problems.push(`${file}: ${table}.user_id non viene eliminato con l'account (manca "on delete cascade")`);
+    } else if (owner) {
+      ownedTables.push(table);
+    }
+  }
+}
+if (!ownedTables.includes("public.subgroups")) problems.push("controllo dell'account: tabella public.subgroups non trovata");
+console.log(`ok  eliminazione dell'account: ${ownedTables.length} tabelle con user_id a cascata`);
+
+// 3. Query e funzioni sul database
 const env = { ...readEnvFile(path.join(root, ".env.local")), ...process.env };
 const url = env.NEXT_PUBLIC_SUPABASE_URL;
 const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

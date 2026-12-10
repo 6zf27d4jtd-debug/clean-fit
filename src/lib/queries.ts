@@ -47,6 +47,10 @@ export const QUERIES = {
   itemWorn: { table: "outfits", select: "worn_on, outfit_items!inner(item_id)" },
   /** Capi indossati di recente, con la data dell'outfit. */
   recentlyWorn: { table: "outfit_items", select: "item_id, outfits!inner(worn_on)" },
+  /** Sottogruppi di una categoria (migrazione 0015), nell'ordine scelto dall'utente. */
+  subgroup: { table: "subgroups", select: "id, category_id, name, position" },
+  /** Capo nella pagina della categoria: come itemCard, con il sottogruppo per i filtri. */
+  categoryItemCard: { table: "items", select: "id, front_path, favorite, in_laundry_since, subgroup_id" },
   grouping: { table: "groupings", select: "id, name, position" },
   groupingWithCover: { table: "groupings", select: "id, name, position, cover_item_id, cover_photo_path" },
   profileRecentDays: { table: "profiles", select: "recent_days" },
