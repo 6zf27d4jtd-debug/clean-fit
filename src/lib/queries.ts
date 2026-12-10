@@ -84,4 +84,7 @@ export const READ_FUNCTIONS = [
   "list_invites",
   "my_photo_paths",
   "account_deletion_requested",
+  // Account in attesa di approvazione (migrazione 0016)
+  "my_access_status",
+  "list_access_requests",
 ] as const;
