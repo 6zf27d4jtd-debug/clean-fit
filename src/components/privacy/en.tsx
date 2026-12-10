@@ -5,7 +5,7 @@ export function PrivacyEn() {
   return (
     <PrivacyLayout
       title="Privacy"
-      updated="Last updated: 1 December 2026"
+      updated="Last updated: 10 December 2026"
       note="This is a translation of the Italian privacy notice. If anything differs, the Italian version applies."
     >
       <Section title="Who runs the app">
@@ -36,6 +36,12 @@ export function PrivacyEn() {
           with one of their invitations, and the sign-up date.
         </p>
         <p>
+          With a <B>word-of-mouth</B> invitation, the account waits until the person who runs the app approves it: to
+          decide, they see your email address and the date of the request, and receive a notification email with your
+          address. While the account is waiting you can’t save any data. If the request is rejected, the account is
+          deleted straight away.
+        </p>
+        <p>
           We don’t collect your location, your contacts or any other data from your phone. The app uses no advertising
           cookies and no analytics tools. Your phone only keeps the app settings (for example the theme and the
           language) and what is needed to keep you signed in.
@@ -61,8 +67,9 @@ export function PrivacyEn() {
             the safeguards provided by the EU-U.S. Data Privacy Framework.
           </li>
           <li>
-            <B>Brevo</B> sends the emails with the codes (account verification and password recovery); to do this it
-            receives your email address.
+            <B>Brevo</B> sends the emails with the codes (account verification and password recovery), the welcome
+            email when a waiting account is approved and, to the person who runs the app, the notification of a new
+            access request; to do this it receives your email address.
           </li>
           <li>
             <B>img.ly</B> provides the program that removes the background from photos. Your phone downloads it from
@@ -90,6 +97,10 @@ export function PrivacyEn() {
           clothes, photos, outfits and history are deleted straight away. This can’t be undone. If the deletion is
           interrupted (for example because there is no connection), it resumes by itself the next time you open the app,
           and the account is deleted only once no photos are left.
+        </p>
+        <p>
+          If your account is waiting for approval, you can delete it from the waiting screen with{" "}
+          <B>Delete request</B>.
         </p>
         <p>
           If you can no longer sign in, write to <Mail /> from your account’s email address and we will delete it for

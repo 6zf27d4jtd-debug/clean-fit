@@ -5,7 +5,7 @@ export function PrivacyDe() {
   return (
     <PrivacyLayout
       title="Datenschutz"
-      updated="Zuletzt aktualisiert: 1. Dezember 2026"
+      updated="Zuletzt aktualisiert: 10. Dezember 2026"
       note="Dies ist eine Übersetzung der italienischen Datenschutzerklärung. Bei Abweichungen gilt die italienische Fassung."
     >
       <Section title="Wer die App betreibt">
@@ -37,6 +37,12 @@ export function PrivacyDe() {
           E-Mail-Adresse der Person, die sich damit registriert hat, und das Datum der Registrierung.
         </p>
         <p>
+          Mit einer <B>Weitersagen</B>-Einladung wartet das Konto, bis die Person, die die App betreibt, es freigibt:
+          Für die Entscheidung sieht sie deine E-Mail-Adresse und das Datum der Anfrage und bekommt eine
+          Benachrichtigung per E-Mail mit deiner Adresse. Solange das Konto wartet, kannst du keine Daten speichern. Wird
+          die Anfrage abgelehnt, wird das Konto sofort gelöscht.
+        </p>
+        <p>
           Wir erheben weder deinen Standort noch deine Kontakte oder andere Daten deines Handys. Die App verwendet keine
           Werbe-Cookies und keine Statistik-Tools. Auf dem Handy bleiben nur die Einstellungen der App (zum Beispiel
           Design und Sprache) und das, was nötig ist, damit du angemeldet bleibst.
@@ -64,7 +70,8 @@ export function PrivacyDe() {
           </li>
           <li>
             <B>Brevo</B> verschickt die E-Mails mit den Codes (Bestätigung des Kontos und Wiederherstellung des
-            Passworts); dafür erhält es deine E-Mail-Adresse.
+            Passworts), die Willkommens-E-Mail, wenn ein wartendes Konto freigegeben wird, und an die Person, die die App
+            betreibt, die Benachrichtigung über eine neue Zugangsanfrage; dafür erhält es deine E-Mail-Adresse.
           </li>
           <li>
             <B>img.ly</B> stellt das Programm bereit, das den Hintergrund der Fotos entfernt. Dein Handy lädt es von
@@ -92,6 +99,9 @@ export function PrivacyDe() {
           Fotos, Outfits und Verlauf werden sofort gelöscht. Das lässt sich nicht rückgängig machen. Wird das Löschen
           unterbrochen (zum Beispiel weil keine Verbindung besteht), geht es beim nächsten Öffnen der App von selbst
           weiter, und das Konto wird erst gelöscht, wenn kein Foto mehr übrig ist.
+        </p>
+        <p>
+          Wartet dein Konto auf Freigabe, kannst du es auf dem Warte-Bildschirm mit <B>Anfrage löschen</B> löschen.
         </p>
         <p>
           Wenn du dich nicht mehr anmelden kannst, schreib von der Adresse deines Kontos an <Mail />, dann löschen wir es

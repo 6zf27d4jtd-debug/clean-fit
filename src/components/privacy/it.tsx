@@ -3,7 +3,7 @@ import { B, List, Mail, PrivacyLayout, Section } from "@/components/privacy/part
 /** Informativa in italiano: è il testo che fa fede. Se cambia, aggiornare anche en, es e de (e la data). */
 export function PrivacyIt() {
   return (
-    <PrivacyLayout title="Privacy" updated="Ultimo aggiornamento: 1 dicembre 2026">
+    <PrivacyLayout title="Privacy" updated="Ultimo aggiornamento: 10 dicembre 2026">
       <Section title="Chi gestisce l’app">
         <p>
           Clean Fit è un’app gratuita gestita da Andrea Santonocito. Per qualsiasi domanda sui tuoi dati scrivi a{" "}
@@ -32,6 +32,12 @@ export function PrivacyIt() {
           invito e la data della registrazione.
         </p>
         <p>
+          Con un invito <B>Passaparola</B> l’account resta in attesa finché chi gestisce l’app non lo approva: per
+          decidere vede il tuo indirizzo email e la data della richiesta, e riceve un’email di notifica con il tuo
+          indirizzo. Finché l’account è in attesa non puoi salvare dati. Se la richiesta viene rifiutata, l’account
+          viene eliminato subito.
+        </p>
+        <p>
           Non raccogliamo la posizione, i contatti né altri dati del telefono. L’app non usa cookie pubblicitari né
           strumenti di statistica. Sul telefono restano solo le impostazioni dell’app (per esempio il tema e la lingua) e
           quanto serve per restare collegati.
@@ -57,8 +63,9 @@ export function PrivacyIt() {
             con le garanzie previste dall’EU-U.S. Data Privacy Framework.
           </li>
           <li>
-            <B>Brevo</B> spedisce le email con i codici (verifica dell’account e recupero della password); per farlo
-            riceve il tuo indirizzo email.
+            <B>Brevo</B> spedisce le email con i codici (verifica dell’account e recupero della password), l’email di
+            benvenuto quando un account in attesa viene approvato e, a chi gestisce l’app, la notifica di una nuova
+            richiesta di accesso; per farlo riceve il tuo indirizzo email.
           </li>
           <li>
             <B>img.ly</B> fornisce il programma che toglie lo sfondo alle foto. Il telefono lo scarica dai loro server,
@@ -86,6 +93,10 @@ export function PrivacyIt() {
           l’account, tutti i capi, le foto, gli outfit e lo storico. Non si può annullare. Se l’eliminazione si
           interrompe (per esempio perché manca la connessione), riprende da sola alla prossima apertura dell’app e
           l’account viene eliminato solo quando non resta nessuna foto.
+        </p>
+        <p>
+          Se il tuo account è in attesa di approvazione, puoi eliminarlo dalla schermata di attesa con{" "}
+          <B>Elimina richiesta</B>.
         </p>
         <p>
           Se non riesci più ad accedere, scrivi a <Mail /> dall’indirizzo del tuo account e lo eliminiamo noi.
