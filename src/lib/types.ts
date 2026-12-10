@@ -23,6 +23,8 @@ export type Grouping = {
 export type Item = {
   id: string;
   category_id: string;
+  /** Sottogruppo della categoria (migrazione 0015); vuoto = nessuno. */
+  subgroup_id: string | null;
   front_path: string;
   back_path: string | null;
   color: string | null;

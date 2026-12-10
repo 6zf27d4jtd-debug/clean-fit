@@ -12,6 +12,9 @@
  */
 export const ITEM_CATEGORY_FK = "items_category_id_user_id_fkey";
 
+/** Chiave "sottogruppo del capo" (migrazione 0015): composta con categoria e proprietario. */
+export const ITEM_SUBGROUP_FK = "items_subgroup_fkey";
+
 export type Query = { table: string; select: string };
 
 export const QUERIES = {
@@ -33,8 +36,9 @@ export const QUERIES = {
   itemDetail: {
     table: "items",
     select:
-      "id, category_id, front_path, back_path, color, notes, favorite, created_at, in_laundry_since, " +
-      `category:categories!${ITEM_CATEGORY_FK}(id, name, preset, role, position), item_groupings(grouping_id)`,
+      "id, category_id, subgroup_id, front_path, back_path, color, notes, favorite, created_at, in_laundry_since, " +
+      `category:categories!${ITEM_CATEGORY_FK}(id, name, preset, role, position), item_groupings(grouping_id), ` +
+      `subgroup:subgroups!${ITEM_SUBGROUP_FK}(id, name)`,
   },
   /** Capi candidati per gli outfit. */
   outfitCandidate: {

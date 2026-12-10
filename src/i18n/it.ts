@@ -53,6 +53,8 @@ export const it = {
     capo: "Capo",
   },
   sottogruppi: {
+    sottogruppo: "Sottogruppo",
+    nessunoScelto: "Nessuno",
     titolo: "Sottogruppi",
     titoloCategoria: (categoria: string) => `Sottogruppi di ${categoria}`,
     tutte: "Tutte",

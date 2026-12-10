@@ -8,6 +8,7 @@ import { CropEditor } from "@/components/crop-editor";
 import { EraserEditor } from "@/components/eraser-editor";
 import {
   EMPTY_DETAILS,
+  withCategory,
   ItemDetails,
   useWardrobeLists,
   type ItemDetailsValue,
@@ -274,7 +275,9 @@ export function ImportQueue() {
       prev.map((card) => {
         if (card.save === "salvato" || (selected.size > 0 && !selected.has(card.id))) return card;
         const groupingIds = [...new Set([...card.details.groupingIds, ...value.groupingIds])];
-        return { ...card, details: { ...card.details, categoryId: value.categoryId ?? card.details.categoryId, groupingIds } };
+        // Una categoria diversa azzera il sottogruppo scelto per quel capo
+        const details = withCategory(card.details, value.categoryId ?? card.details.categoryId);
+        return { ...card, details: { ...details, groupingIds } };
       }),
     );
     setSelected(new Set());
@@ -377,6 +380,7 @@ export function ImportQueue() {
         : null;
   const categoryNames = new Map(lists.categories?.map((category) => [category.id, categoryName(category, t)]));
   const groupingNames = new Map(lists.groupings?.map((grouping) => [grouping.id, grouping.name]));
+  const subgroupNames = new Map(lists.subgroups?.map((subgroup) => [subgroup.id, subgroup.name]));
   const sheetCard = sheet?.kind === "capo" ? cards.find((card) => card.id === sheet.cardId) : undefined;
 
   return (
@@ -537,7 +541,10 @@ export function ImportQueue() {
               const canMerge = index > 0 && !back && cards[index - 1].back === undefined && !cards[index - 1].save;
               const title = q.capo(index + 1);
               const isSelected = selected.has(card.id);
-              const category = card.details.categoryId && categoryNames.get(card.details.categoryId);
+              const subgroup = card.details.subgroupId && subgroupNames.get(card.details.subgroupId);
+              const category =
+                card.details.categoryId &&
+                [categoryNames.get(card.details.categoryId), subgroup].filter(Boolean).join(" · ");
               const summary = [
                 ...card.details.groupingIds.flatMap((id) => groupingNames.get(id) ?? []),
                 card.details.color.trim(),

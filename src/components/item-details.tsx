@@ -5,17 +5,31 @@ import { useUser } from "@/components/auth-provider";
 import { PlusIcon } from "@/components/icons";
 import { QUERIES } from "@/lib/queries";
 import { getSupabase } from "@/lib/supabase/client";
-import type { Category, Grouping } from "@/lib/types";
+import type { Category, Grouping, Subgroup } from "@/lib/types";
 import { useT } from "@/i18n/language";
 import { categoryName } from "@/lib/categories";
 
-export type ItemDetailsValue = { categoryId: string | null; groupingIds: string[]; color: string; notes: string };
+export type ItemDetailsValue = {
+  categoryId: string | null;
+  /** Sottogruppo della categoria scelta; si azzera quando cambia la categoria. */
+  subgroupId: string | null;
+  groupingIds: string[];
+  color: string;
+  notes: string;
+};
 
-export const EMPTY_DETAILS: ItemDetailsValue = { categoryId: null, groupingIds: [], color: "", notes: "" };
+export const EMPTY_DETAILS: ItemDetailsValue = { categoryId: null, subgroupId: null, groupingIds: [], color: "", notes: "" };
 
-/** Categorie e gruppi dell'utente; `addGrouping` aggiunge all'elenco un gruppo appena creato. */
+/** Categoria scelta, con il sottogruppo azzerato se la categoria cambia (un sottogruppo vale solo nella sua). */
+export function withCategory(value: ItemDetailsValue, categoryId: string | null): ItemDetailsValue {
+  return categoryId === value.categoryId ? value : { ...value, categoryId, subgroupId: null };
+}
+
+/** Categorie, sottogruppi e gruppi dell'utente; `addGrouping` aggiunge all'elenco un gruppo appena creato. */
 export type WardrobeLists = {
   categories: Category[] | null;
+  /** Tutti i sottogruppi dell'utente, di ogni categoria, nell'ordine scelto. */
+  subgroups: Subgroup[] | null;
   groupings: Grouping[] | null;
   loadError: boolean;
   addGrouping: (grouping: Grouping) => void;
@@ -25,6 +39,7 @@ export type WardrobeLists = {
 export function useWardrobeLists(enabled = true): WardrobeLists {
   const userId = useUser()?.id;
   const [categories, setCategories] = useState<Category[] | null>(null);
+  const [subgroups, setSubgroups] = useState<Subgroup[] | null>(null);
   const [groupings, setGroupings] = useState<Grouping[] | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -34,15 +49,18 @@ export function useWardrobeLists(enabled = true): WardrobeLists {
     Promise.all([
       supabase.from(QUERIES.category.table).select(QUERIES.category.select).order("position"),
       supabase.from(QUERIES.grouping.table).select(QUERIES.grouping.select).order("position").order("name"),
-    ]).then(([categoriesResult, groupingsResult]) => {
-      if (categoriesResult.error || groupingsResult.error) return setLoadError(true);
+      supabase.from(QUERIES.subgroup.table).select(QUERIES.subgroup.select).order("position").order("name"),
+    ]).then(([categoriesResult, groupingsResult, subgroupsResult]) => {
+      if (categoriesResult.error || groupingsResult.error || subgroupsResult.error) return setLoadError(true);
       setCategories(categoriesResult.data as Category[]);
+      setSubgroups(subgroupsResult.data as Subgroup[]);
       setGroupings(groupingsResult.data as Grouping[]);
     });
   }, [userId, enabled]);
 
   return {
     categories,
+    subgroups,
     groupings,
     loadError,
     addGrouping: (grouping) => setGroupings((prev) => [...(prev ?? []), grouping]),
@@ -70,7 +88,9 @@ export function ItemDetails({
   const t = useT();
   const d = t.dettagli;
   const own = useWardrobeLists(!lists);
-  const { categories, groupings, loadError, addGrouping } = lists ?? own;
+  const { categories, subgroups, groupings, loadError, addGrouping } = lists ?? own;
+  // Il campo del sottogruppo compare solo se la categoria scelta ne ha (e mai per più capi insieme)
+  const categorySubgroups = bulk ? [] : (subgroups?.filter((subgroup) => subgroup.category_id === value.categoryId) ?? []);
 
   function toggleGrouping(id: string) {
     const groupingIds = value.groupingIds.includes(id)
@@ -94,15 +114,32 @@ export function ItemDetails({
               key={category.id}
               selected={value.categoryId === category.id}
               // Per più capi la categoria si può anche lasciare com'è: un secondo tocco la deseleziona
-              onClick={() =>
-                onChange({ ...value, categoryId: bulk && value.categoryId === category.id ? null : category.id })
-              }
+              onClick={() => onChange(withCategory(value, bulk && value.categoryId === category.id ? null : category.id))}
             >
               {categoryName(category, t)}
             </Chip>
           ))}
         </Chips>
       </Field>
+
+      {categorySubgroups.length > 0 && (
+        <Field label={t.sottogruppi.sottogruppo} hint={d.facoltativo}>
+          <Chips loading={false}>
+            <Chip selected={!value.subgroupId} onClick={() => onChange({ ...value, subgroupId: null })}>
+              {t.sottogruppi.nessunoScelto}
+            </Chip>
+            {categorySubgroups.map((subgroup) => (
+              <Chip
+                key={subgroup.id}
+                selected={value.subgroupId === subgroup.id}
+                onClick={() => onChange({ ...value, subgroupId: subgroup.id })}
+              >
+                {subgroup.name}
+              </Chip>
+            ))}
+          </Chips>
+        </Field>
+      )}
 
       <Field label={t.nav.gruppi} hint={bulk ? d.gruppiBulk : d.gruppiNota}>
         <Chips loading={!groupings}>

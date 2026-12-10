@@ -23,12 +23,18 @@ import { categoryName } from "@/lib/categories";
 type Loaded = {
   item: Item;
   category: Category | null;
+  /** Nome del sottogruppo, se il capo ne ha uno. */
+  subgroupName: string | null;
   groupings: Grouping[];
   groupingIds: string[];
   worn: { count: number; last: string | null };
 };
 
-type ItemRow = Item & { category: Category | null; item_groupings: { grouping_id: string }[] };
+type ItemRow = Item & {
+  category: Category | null;
+  item_groupings: { grouping_id: string }[];
+  subgroup: { id: string; name: string } | null;
+};
 
 /** Capo con categoria e gruppi in una sola richiesta, più l'elenco dei gruppi per i nomi e l'ultimo outfit col capo. */
 async function fetchItem(id: string): Promise<Loaded | "assente" | "rete"> {
@@ -46,10 +52,11 @@ async function fetchItem(id: string): Promise<Loaded | "assente" | "rete"> {
   // Un id non valido (non è un uuid) dà errore 22P02: per l'utente è un capo che non esiste
   if (itemResult.error?.code === "22P02" || (!itemResult.error && !itemResult.data)) return "assente";
   if (itemResult.error || groupingsResult.error || wornResult.error) return "rete";
-  const { category, item_groupings, ...item } = itemResult.data as unknown as ItemRow;
+  const { category, item_groupings, subgroup, ...item } = itemResult.data as unknown as ItemRow;
   return {
     item,
     category,
+    subgroupName: subgroup?.name ?? null,
     groupings: groupingsResult.data as Grouping[],
     groupingIds: item_groupings.map((link) => link.grouping_id),
     worn: { count: wornResult.count ?? 0, last: (wornResult.data[0]?.worn_on as string | undefined) ?? null },
@@ -119,6 +126,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
     try {
       await updateItem(data.item.id, {
         categoryId: editing.categoryId,
+        subgroupId: editing.subgroupId,
         groupingIds: editing.groupingIds,
         color: editing.color,
         notes: editing.notes,
@@ -212,7 +220,10 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <>
           <dl className="mt-6 divide-y divide-line rounded-3xl bg-surface px-5 ring-1 ring-line">
-            <Row label={c.categoria}>{data.category ? categoryName(data.category, t) : t.comune.nessuno}</Row>
+            <Row label={c.categoria}>
+              {data.category ? categoryName(data.category, t) : t.comune.nessuno}
+              {data.subgroupName && ` · ${data.subgroupName}`}
+            </Row>
             <Row label={t.nav.gruppi}>{groupNames.length ? groupNames.join(", ") : t.comune.nessuno}</Row>
             <Row label={c.colore}>{item.color ?? t.comune.nessuno}</Row>
             {item.notes && <Row label={c.note}>{item.notes}</Row>}
@@ -245,6 +256,7 @@ export function ItemView({ params }: { params: Promise<{ id: string }> }) {
               onClick={() =>
                 setEditing({
                   categoryId: item.category_id,
+                  subgroupId: item.subgroup_id,
                   groupingIds: data.groupingIds,
                   color: item.color ?? "",
                   notes: item.notes ?? "",

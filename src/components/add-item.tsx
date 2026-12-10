@@ -184,6 +184,7 @@ export function AddItem() {
     try {
       await saveItem(userId, {
         categoryId: details.categoryId,
+        subgroupId: details.subgroupId,
         groupingIds: details.groupingIds,
         color: details.color,
         notes: details.notes,

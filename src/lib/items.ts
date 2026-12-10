@@ -10,6 +10,8 @@ export function isItemLimitError(error: unknown) {
 
 export type NewItem = {
   categoryId: string;
+  /** Sottogruppo della stessa categoria, facoltativo (il database rifiuta quelli di un'altra). */
+  subgroupId: string | null;
   groupingIds: string[];
   color: string;
   notes: string;
@@ -45,6 +47,7 @@ export async function saveItem(userId: string, item: NewItem) {
     const { error: itemError } = await supabase.from("items").insert({
       id,
       category_id: item.categoryId,
+      subgroup_id: item.subgroupId,
       front_path: photos[0].path,
       back_path: photos[1]?.path ?? null,
       color: item.color.trim() || null,
@@ -111,9 +114,18 @@ export async function emptyLaundry() {
   if (error) throw error;
 }
 
-export type ItemChanges = { categoryId: string; groupingIds: string[]; color: string; notes: string };
+export type ItemChanges = {
+  categoryId: string;
+  subgroupId: string | null;
+  groupingIds: string[];
+  color: string;
+  notes: string;
+};
 
-/** Aggiorna dati e gruppi di un capo in un'unica transazione (funzione update_item): o tutto o niente. */
+/**
+ * Aggiorna dati, sottogruppo e gruppi di un capo in un'unica transazione (update_item a 6 parametri, migrazione
+ * 0015): o tutto o niente. Un sottogruppo di un'altra categoria viene rifiutato (23503).
+ */
 export async function updateItem(itemId: string, changes: ItemChanges) {
   const { error } = await getSupabase().rpc("update_item", {
     item: itemId,
@@ -121,6 +133,7 @@ export async function updateItem(itemId: string, changes: ItemChanges) {
     color: changes.color,
     notes: changes.notes,
     grouping_ids: changes.groupingIds,
+    subgroup: changes.subgroupId,
   });
   if (error) throw error;
 }

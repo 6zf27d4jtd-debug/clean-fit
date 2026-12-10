@@ -50,6 +50,8 @@ export const en = {
     capo: "Item",
   },
   sottogruppi: {
+    sottogruppo: "Subgroup",
+    nessunoScelto: "None",
     titolo: "Subgroups",
     titoloCategoria: (categoria: string) => `${categoria} subgroups`,
     tutte: "All",
