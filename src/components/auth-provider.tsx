@@ -2,8 +2,9 @@
 
 import type { User } from "@supabase/supabase-js";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { DeletionGate } from "@/components/deletion-gate";
+import { PendingScreen } from "@/components/pending-screen";
 import { LocaleSync } from "@/i18n/locale-sync";
 import { clearPhotoUrlCache } from "@/lib/photo-urls";
 import { getSupabase } from "@/lib/supabase/client";
@@ -58,9 +59,34 @@ export function takeExpiredRecovery() {
   }
 }
 
+/**
+ * Stato dell'account (migrazione 0016): chi si è registrato con un invito Passaparola resta "in_attesa" finché un
+ * amministratore non lo approva. Il blocco vero è nel database; qui si mostra la schermata di attesa al posto
+ * dell'app. L'ultimo stato letto resta sul telefono, per quando il controllo non riesce (senza connessione).
+ */
+type AccessStatus = "approvato" | "in_attesa";
+const ACCESS_KEY = "cleanfit:stato-accesso";
+
+async function fetchAccessStatus(userId: string): Promise<AccessStatus> {
+  const { data, error } = await getSupabase().rpc("my_access_status");
+  if (!error && (data === "approvato" || data === "in_attesa")) {
+    try {
+      localStorage.setItem(ACCESS_KEY, `${userId}:${data}`);
+    } catch {}
+    return data;
+  }
+  console.warn("Stato dell'account non letto", error);
+  // Senza risposta: l'ultimo stato noto di questo account; altrimenti l'app (che senza approvazione non riceve dati)
+  try {
+    if (localStorage.getItem(ACCESS_KEY) === `${userId}:in_attesa`) return "in_attesa";
+  } catch {}
+  return "approvato";
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: "loading", user: null });
   const [recovering, setRecovering] = useState(false);
+  const [access, setAccess] = useState<{ userId: string; status: AccessStatus } | null>(null);
   const pathname = usePathname();
   const router = useRouter();
   const isPublic = PUBLIC_PATHS.includes(pathname);
@@ -116,6 +142,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (redirectTo) router.replace(redirectTo);
   }, [redirectTo, router]);
 
+  const userId = state.user?.id;
+  // Durante il recupero della password non serve: si resta sulla pagina "Nuova password"
+  const needsAccess = !!userId && !recovering;
+
+  const checkAccess = useCallback(async () => {
+    if (!userId) return;
+    const status = await fetchAccessStatus(userId);
+    setAccess({ userId, status });
+  }, [userId]);
+
+  useEffect(() => {
+    if (!needsAccess) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- controllo all'apertura, dati solo dal browser
+    checkAccess();
+  }, [needsAccess, checkAccess]);
+
+  const accessKnown = !needsAccess || access?.userId === userId;
+  const pending = needsAccess && accessKnown && access?.status === "in_attesa";
+
+  // In attesa: quando l'app torna in primo piano (per esempio dopo l'email di benvenuto) si controlla di nuovo
+  useEffect(() => {
+    if (!pending) return;
+    const onVisible = () => document.visibilityState === "visible" && checkAccess();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [pending, checkAccess]);
+
   if (state.status === "error") {
     return (
       <div className="flex min-h-dvh px-8 items-center justify-center text-center">
@@ -125,10 +178,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   // Le pagine restano montate (anche nascoste) così Next.js può validarle; caricano i dati solo con un utente.
-  const waiting = state.status === "loading" || redirectTo !== null;
+  const waiting = state.status === "loading" || redirectTo !== null || !accessKnown;
 
   return (
-    <AuthContext.Provider value={waiting ? null : state.user}>
+    // In attesa le pagine non ricevono l'utente: non caricano niente
+    <AuthContext.Provider value={waiting || pending ? null : state.user}>
       <RecoveryContext.Provider
         value={() => {
           rememberRecovery(false);
@@ -136,9 +190,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }}
       >
         {waiting && <Splash />}
-        <div hidden={waiting}>{children}</div>
+        <div hidden={waiting || pending}>{children}</div>
+        {!waiting && pending && <PendingScreen email={state.user?.email} onRecheck={checkAccess} />}
         {/* Eliminazione dell'account avviata e non finita: la riprende, coprendo l'app */}
-        {!waiting && state.user && <DeletionGate key={state.user.id} userId={state.user.id} />}
+        {!waiting && !pending && state.user && <DeletionGate key={state.user.id} userId={state.user.id} />}
         {/* Lingua dell'app nell'account, per le email */}
         {!waiting && state.user && <LocaleSync user={state.user} />}
       </RecoveryContext.Provider>

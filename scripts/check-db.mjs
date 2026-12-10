@@ -50,6 +50,29 @@ for (const file of fs.readdirSync(MIGRATIONS).filter((name) => name.endsWith(".s
   }
 }
 if (!ownedTables.includes("public.subgroups")) problems.push("controllo dell'account: tabella public.subgroups non trovata");
+
+// 2b. Account in attesa di approvazione (migrazione 0016): ogni tabella con policy personali (permissive) deve avere
+//     anche la restrittiva "solo account approvati", e il bucket delle foto la sua. Una tabella nuova senza la
+//     restrittiva sarebbe leggibile da chi è ancora in attesa. Controllo sui file, come il 2.
+const allSql = fs
+  .readdirSync(MIGRATIONS)
+  .filter((name) => name.endsWith(".sql"))
+  .map((name) => fs.readFileSync(path.join(MIGRATIONS, name), "utf8"))
+  .join("\n");
+const withPolicies = new Set();
+const restricted = new Set();
+for (const [, table, rest] of allSql.matchAll(/create policy "[^"]+" on (public\.\w+)([^\n]*)/g)) {
+  (/\bas restrictive\b/.test(rest) ? restricted : withPolicies).add(table);
+}
+for (const table of withPolicies) {
+  if (!restricted.has(table)) {
+    problems.push(`${table}: manca la policy restrittiva "solo account approvati" (account in attesa)`);
+  }
+}
+if (!/create policy "foto: solo account approvati" on storage\.objects as restrictive/.test(allSql)) {
+  problems.push('storage.objects: manca la policy restrittiva "foto: solo account approvati"');
+}
+console.log(`ok  account in attesa: ${restricted.size} tabelle con la policy "solo account approvati"`);
 console.log(`ok  eliminazione dell'account: ${ownedTables.length} tabelle con user_id a cascata`);
 
 // 3. Query e funzioni sul database
