@@ -137,18 +137,12 @@ begin
   end if;
   tests := tests + 1;
 
-  -- 9. update_item a 5 parametri (app già pubblicata): cambiando categoria il sottogruppo si svuota
+  -- 9. Update che riscrive la stessa categoria senza toccare il sottogruppo: il sottogruppo resta
+  -- (la update_item a 5 parametri che faceva questa prova è stata tolta dalla 0017)
   update public.items set subgroup_id = s_nere where id = i1;
-  perform public.update_item(i1, c2, 'bianco', '', '{}'::uuid[]);
-  select * into rec from public.items where id = i1;
-  if rec.category_id <> c2 or rec.subgroup_id is not null then
-    raise exception 'TEST FALLITO: 9. update_item a 5 parametri non ha svuotato il sottogruppo';
-  end if;
-  -- Senza cambiare categoria il sottogruppo resta
-  update public.items set category_id = c1, subgroup_id = s_nere where id = i1;
-  perform public.update_item(i1, c1, 'nero', '', '{}'::uuid[]);
+  update public.items set category_id = c1, color = 'nero' where id = i1;
   if (select subgroup_id from public.items where id = i1) is distinct from s_nere then
-    raise exception 'TEST FALLITO: 9. update_item a 5 parametri ha tolto il sottogruppo senza cambio di categoria';
+    raise exception 'TEST FALLITO: 9. il sottogruppo è stato tolto senza cambio di categoria';
   end if;
   tests := tests + 1;
 
