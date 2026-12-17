@@ -55,23 +55,25 @@ function inviteUrl(code: string) {
 }
 
 /**
- * Apre il pannello Condividi del telefono; dove non c'è (es. sul Mac) copia il link.
+ * Apre il pannello Condividi del telefono; dove non c'è (es. sul Mac) copia messaggio e link.
  * Restituisce "copiato" se il link è stato copiato, così la pagina può dirlo.
  */
 async function shareInvite(invite: Pick<Invite, "code" | "kind" | "expires_at">, t: Messages, locale: Locale) {
   const url = inviteUrl(invite.code);
   const expiry = invite.expires_at ? formatDay(invite.expires_at, locale) : null;
-  const text = invite.kind === "passaparola" ? t.inviti.testoPassaparola(expiry) : t.inviti.testo(expiry);
+  const intro = invite.kind === "passaparola" ? t.inviti.testoPassaparola(expiry) : t.inviti.testo(expiry);
+  // Il link sta dentro il testo: così WhatsApp, "Copia" del pannello e la copia sul Mac hanno tutti messaggio e link
+  const text = `${intro}\n\n${url}`;
   if (navigator.share) {
     try {
-      await navigator.share({ title: t.inviti.titoloCondivisione, text, url });
+      await navigator.share({ title: t.inviti.titoloCondivisione, text });
       return "condiviso";
     } catch (error) {
       // Chiuso senza condividere, oppure Safari non lo apre dopo un'attesa: resta il pulsante "Condividi"
       if ((error as Error).name === "AbortError" || (error as Error).name === "NotAllowedError") return "annullato";
     }
   }
-  await navigator.clipboard.writeText(url);
+  await navigator.clipboard.writeText(text);
   return "copiato";
 }
 

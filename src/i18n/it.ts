@@ -474,7 +474,7 @@ export const it = {
   inviti: {
     sottotitolo: "Link per registrarsi a Clean Fit",
     testo: (scadenza: string | null) =>
-      `Ti invito su Clean Fit, l’app per organizzare l’armadio. Il link vale una sola volta${scadenza ? ` e scade il ${scadenza}` : ""}.`,
+      `Ciao! Ti invito a provare Clean Fit, l’app che ho creato per tenere in ordine l’armadio: fotografi i tuoi vestiti e li ritrovi divisi per categoria.\n\nGrazie per provarla! Per usarla come un’app, aprila dal telefono e aggiungila alla schermata Home dal menu del browser.\n\nSe qualcosa non va o hai un’idea, scrivimi pure qui.\n\nIl link vale una sola volta${scadenza ? ` e scade il ${scadenza}` : ""}.`,
     titoloCondivisione: "Invito a Clean Fit",
     errore: "Impossibile caricare gli inviti. Controlla la connessione.",
     nonCondiviso: "Impossibile condividere il link.",
@@ -486,7 +486,7 @@ export const it = {
     nessunoAttivo: "Nessun invito attivo.",
     creato: (giorno: string) => `Creato il ${giorno}`,
     scade: (giorno: string) => `scade il ${giorno}`,
-    copiato: "Link copiato.",
+    copiato: "Messaggio e link copiati.",
     condividi: "Condividi",
     disattiva: "Disattiva",
     chiusi: "Usati e chiusi",
@@ -501,7 +501,7 @@ export const it = {
     disattivaPrima: "Il link ",
     disattivaDopo: " non servirà più per registrarsi. Non si può riattivare: se serve, crea un invito nuovo.",
     testoPassaparola: (scadenza: string | null) =>
-      `Ti invito su Clean Fit, l’app per organizzare l’armadio. Dopo la registrazione la tua richiesta dovrà essere approvata${scadenza ? `. Il link scade il ${scadenza}` : ""}.`,
+      `Ciao! Ti invito a provare Clean Fit, l’app che ho creato per tenere in ordine l’armadio: fotografi i tuoi vestiti e li ritrovi divisi per categoria.\n\nGrazie per provarla! Per usarla come un’app, aprila dal telefono e aggiungila alla schermata Home dal menu del browser.\n\nSe qualcosa non va o hai un’idea, scrivimi pure qui.\n\nDopo la registrazione approvo io la richiesta e ti arriva una mail quando puoi entrare.${scadenza ? ` Il link scade il ${scadenza}.` : ""}`,
     tipo: "Tipo di invito",
     tipi: { personale: "Personale", passaparola: "Passaparola" },
     tipiNota: {

@@ -468,7 +468,7 @@ export const en = {
   inviti: {
     sottotitolo: "Links to sign up for Clean Fit",
     testo: (scadenza: string | null) =>
-      `Join me on Clean Fit, the app for organising your wardrobe. The link works only once${scadenza ? ` and expires on ${scadenza}` : ""}.`,
+      `Hi! I’d like you to try Clean Fit, the app I built to keep your wardrobe in order: you photograph your clothes and find them sorted by category.\n\nThanks for giving it a try! To use it like an app, open it on your phone and add it to your Home Screen from the browser menu.\n\nIf something doesn’t work or you have an idea, just message me here.\n\nThe link works only once${scadenza ? ` and expires on ${scadenza}` : ""}.`,
     titoloCondivisione: "Invitation to Clean Fit",
     errore: "Couldn’t load the invites. Check your connection.",
     nonCondiviso: "Couldn’t share the link.",
@@ -480,7 +480,7 @@ export const en = {
     nessunoAttivo: "No active invites.",
     creato: (giorno: string) => `Created on ${giorno}`,
     scade: (giorno: string) => `expires on ${giorno}`,
-    copiato: "Link copied.",
+    copiato: "Message and link copied.",
     condividi: "Share",
     disattiva: "Disable",
     chiusi: "Used and closed",
@@ -495,7 +495,7 @@ export const en = {
     disattivaPrima: "The link ",
     disattivaDopo: " will no longer work for signing up. It can’t be turned back on: if needed, create a new invite.",
     testoPassaparola: (scadenza: string | null) =>
-      `Join me on Clean Fit, the app for organising your wardrobe. After you sign up, your request needs to be approved${scadenza ? `. The link expires on ${scadenza}` : ""}.`,
+      `Hi! I’d like you to try Clean Fit, the app I built to keep your wardrobe in order: you photograph your clothes and find them sorted by category.\n\nThanks for giving it a try! To use it like an app, open it on your phone and add it to your Home Screen from the browser menu.\n\nIf something doesn’t work or you have an idea, just message me here.\n\nOnce you sign up, I’ll approve your request and you’ll get an email when you can get in.${scadenza ? ` The link expires on ${scadenza}.` : ""}`,
     tipo: "Invite type",
     tipi: { personale: "Personal", passaparola: "Word of mouth" },
     tipiNota: {

@@ -477,7 +477,7 @@ export const de = {
   inviti: {
     sottotitolo: "Links zur Registrierung bei Clean Fit",
     testo: (scadenza: string | null) =>
-      `Ich lade dich zu Clean Fit ein, der App, um deinen Kleiderschrank zu organisieren. Der Link funktioniert nur einmal${scadenza ? ` und läuft am ${scadenza} ab` : ""}.`,
+      `Hallo! Ich lade dich ein, Clean Fit auszuprobieren – die App, die ich gebaut habe, um den Kleiderschrank in Ordnung zu halten: Du fotografierst deine Kleidung und findest sie nach Kategorien sortiert.\n\nDanke fürs Ausprobieren! Um sie wie eine App zu nutzen, öffne sie auf dem Handy und füge sie über das Browsermenü zum Home-Bildschirm hinzu.\n\nWenn etwas nicht klappt oder du eine Idee hast, schreib mir einfach hier.\n\nDer Link funktioniert nur einmal${scadenza ? ` und läuft am ${scadenza} ab` : ""}.`,
     titoloCondivisione: "Einladung zu Clean Fit",
     errore: "Die Einladungen konnten nicht geladen werden. Prüfe deine Verbindung.",
     nonCondiviso: "Der Link konnte nicht geteilt werden.",
@@ -489,7 +489,7 @@ export const de = {
     nessunoAttivo: "Keine aktiven Einladungen.",
     creato: (giorno: string) => `Erstellt am ${giorno}`,
     scade: (giorno: string) => `läuft am ${giorno} ab`,
-    copiato: "Link kopiert.",
+    copiato: "Nachricht und Link kopiert.",
     condividi: "Teilen",
     disattiva: "Deaktivieren",
     chiusi: "Benutzt und geschlossen",
@@ -505,7 +505,7 @@ export const de = {
     disattivaDopo:
       " funktioniert dann nicht mehr für die Registrierung. Er kann nicht wieder aktiviert werden: Erstelle bei Bedarf eine neue Einladung.",
     testoPassaparola: (scadenza: string | null) =>
-      `Ich lade dich zu Clean Fit ein, der App zum Ordnen des Kleiderschranks. Nach der Registrierung muss deine Anfrage freigegeben werden${scadenza ? `. Der Link läuft am ${scadenza} ab` : ""}.`,
+      `Hallo! Ich lade dich ein, Clean Fit auszuprobieren – die App, die ich gebaut habe, um den Kleiderschrank in Ordnung zu halten: Du fotografierst deine Kleidung und findest sie nach Kategorien sortiert.\n\nDanke fürs Ausprobieren! Um sie wie eine App zu nutzen, öffne sie auf dem Handy und füge sie über das Browsermenü zum Home-Bildschirm hinzu.\n\nWenn etwas nicht klappt oder du eine Idee hast, schreib mir einfach hier.\n\nNach der Registrierung gebe ich deine Anfrage frei, und du bekommst eine E-Mail, sobald du rein kannst.${scadenza ? ` Der Link läuft am ${scadenza} ab.` : ""}`,
     tipo: "Art der Einladung",
     tipi: { personale: "Persönlich", passaparola: "Weitersagen" },
     tipiNota: {

@@ -477,7 +477,7 @@ export const es = {
   inviti: {
     sottotitolo: "Enlaces para registrarse en Clean Fit",
     testo: (scadenza: string | null) =>
-      `Te invito a Clean Fit, la app para organizar el armario. El enlace vale una sola vez${scadenza ? ` y caduca el ${scadenza}` : ""}.`,
+      `¡Hola! Te invito a probar Clean Fit, la app que he creado para tener el armario en orden: fotografías tu ropa y la encuentras organizada por categorías.\n\n¡Gracias por probarla! Para usarla como una app, ábrela en el móvil y añádela a la pantalla de inicio desde el menú del navegador.\n\nSi algo no funciona o tienes alguna idea, escríbeme por aquí.\n\nEl enlace vale una sola vez${scadenza ? ` y caduca el ${scadenza}` : ""}.`,
     titoloCondivisione: "Invitación a Clean Fit",
     errore: "No se han podido cargar las invitaciones. Comprueba la conexión.",
     nonCondiviso: "No se ha podido compartir el enlace.",
@@ -489,7 +489,7 @@ export const es = {
     nessunoAttivo: "No hay invitaciones activas.",
     creato: (giorno: string) => `Creada el ${giorno}`,
     scade: (giorno: string) => `caduca el ${giorno}`,
-    copiato: "Enlace copiado.",
+    copiato: "Mensaje y enlace copiados.",
     condividi: "Compartir",
     disattiva: "Desactivar",
     chiusi: "Usadas y cerradas",
@@ -504,7 +504,7 @@ export const es = {
     disattivaPrima: "El enlace ",
     disattivaDopo: " ya no servirá para registrarse. No se puede reactivar: si hace falta, crea una invitación nueva.",
     testoPassaparola: (scadenza: string | null) =>
-      `Te invito a Clean Fit, la app para organizar el armario. Después de registrarte, tu solicitud tendrá que ser aprobada${scadenza ? `. El enlace caduca el ${scadenza}` : ""}.`,
+      `¡Hola! Te invito a probar Clean Fit, la app que he creado para tener el armario en orden: fotografías tu ropa y la encuentras organizada por categorías.\n\n¡Gracias por probarla! Para usarla como una app, ábrela en el móvil y añádela a la pantalla de inicio desde el menú del navegador.\n\nSi algo no funciona o tienes alguna idea, escríbeme por aquí.\n\nCuando te registres, apruebo tu solicitud y te llegará un correo cuando puedas entrar.${scadenza ? ` El enlace caduca el ${scadenza}.` : ""}`,
     tipo: "Tipo de invitación",
     tipi: { personale: "Personal", passaparola: "Boca a boca" },
     tipiNota: {
